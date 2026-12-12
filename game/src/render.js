@@ -6,10 +6,10 @@
 export const VIEW = { w: 1024, h: 640, hud: 88 };
 
 const INK = '#173f35';
-const HEDGE = '#12705c';
-const HEDGE_TOP = '#1d9e7a';
-const SAND = '#f7e3ae';
-const SAND_ALT = '#f2d894';
+const HEDGE = '#17856a';
+const HEDGE_TOP = '#2bb583';
+const SAND = '#fbeec2';
+const SAND_ALT = '#f6e2a8';
 const GOLD = '#f5b301';
 const CREAM = '#fff8e6';
 
@@ -33,9 +33,9 @@ function roundRect(ctx, x, y, w, h, r) {
 
 export function drawBackdrop(ctx, time) {
   const sky = ctx.createLinearGradient(0, 0, 0, VIEW.h);
-  sky.addColorStop(0, '#bfeef2');
-  sky.addColorStop(0.45, '#fdf3d8');
-  sky.addColorStop(1, '#ffe3a8');
+  sky.addColorStop(0, '#d2f4f6');
+  sky.addColorStop(0.45, '#fef7e2');
+  sky.addColorStop(1, '#ffecbc');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   ctx.fillStyle = '#ffd94d';
@@ -47,7 +47,7 @@ export function drawBackdrop(ctx, time) {
     ctx.ellipse(cx + 34 * s, cy + 5 * s, 38 * s, 13 * s, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = '#8fd6a0';
+  ctx.fillStyle = '#a8e6b4';
   ctx.beginPath();
   ctx.ellipse(120, 660, 420, 90, 0, Math.PI, Math.PI * 2);
   ctx.ellipse(900, 670, 460, 100, 0, Math.PI, Math.PI * 2);
@@ -81,10 +81,10 @@ export function drawMaze(ctx, run, geo) {
   }
   // the keeper's lantern-lit trail, so progress is visible
   for (const step of run.trail) {
-    ctx.fillStyle = 'rgba(255,150,40,.30)';
+    ctx.fillStyle = 'rgba(255,140,30,.40)';
     ctx.beginPath();
     ctx.arc(ox + (step.x + 0.5) * tile, oy + (step.y + 0.5) * tile,
-            tile * 0.22, 0, Math.PI * 2);
+            tile * 0.27, 0, Math.PI * 2);
     ctx.fill();
   }
   drawHedges(ctx, maze, geo);
@@ -121,7 +121,7 @@ function drawHedges(ctx, maze, geo) {
       if (hash !== 0) continue;
       ctx.fillStyle = petals[(x + y) % petals.length];
       ctx.beginPath();
-      ctx.arc(ox + x * tile, oy + y * tile, tile * 0.10, 0, Math.PI * 2);
+      ctx.arc(ox + x * tile, oy + y * tile, tile * 0.14, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -133,16 +133,25 @@ function centre(geo, cx, cy) {
 
 export function drawGate(ctx, run, geo, time) {
   const [gx, gy] = centre(geo, run.level.gate.x, run.level.gate.y);
-  const t = geo.tile * 1.3;
+  const t = geo.tile * 1.52;
   const open = run.keysHeld >= run.keysTotal;
   const glow = ctx.createRadialGradient(gx, gy, 4, gx, gy, t * 1.5);
-  glow.addColorStop(0, open ? 'rgba(255,215,60,.85)' : 'rgba(255,190,40,.35)');
+  glow.addColorStop(0, open ? 'rgba(255,215,60,.90)' : 'rgba(255,190,40,.50)');
   glow.addColorStop(1, 'rgba(255,190,40,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(gx - t * 1.5, gy - t * 1.5, t * 3, t * 3);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = t * 0.10;
+  ctx.fillStyle = open ? '#ffe066' : '#f7bc1e';
+  ctx.beginPath();
+  ctx.moveTo(gx - t * 0.42, gy + t * 0.48);
+  ctx.lineTo(gx - t * 0.42, gy - t * 0.10);
+  ctx.quadraticCurveTo(gx, gy - t * 0.85, gx + t * 0.42, gy - t * 0.10);
+  ctx.lineTo(gx + t * 0.42, gy + t * 0.48);
+  ctx.closePath();
+  ctx.stroke();
   ctx.strokeStyle = '#b97d00';
   ctx.lineWidth = t * 0.16;
-  ctx.fillStyle = open ? '#ffe066' : '#f5b301';
   ctx.beginPath();
   ctx.moveTo(gx - t * 0.42, gy + t * 0.48);
   ctx.lineTo(gx - t * 0.42, gy - t * 0.10);
@@ -211,21 +220,21 @@ export function drawKeeper(ctx, run, geo, time) {
   const bob = keeper.moving ? Math.sin(time * 14) * t * 0.05 : 0;
   const hurt = run.elapsed < keeper.hurtUntil &&
                Math.floor(time * 10) % 2 === 0;
-  const halo = ctx.createRadialGradient(kx, ky, 4, kx, ky, t * 1.25);
-  halo.addColorStop(0, 'rgba(255,205,70,.55)');
+  const halo = ctx.createRadialGradient(kx, ky, 4, kx, ky, t * 1.45);
+  halo.addColorStop(0, 'rgba(255,205,70,.65)');
   halo.addColorStop(1, 'rgba(255,205,70,0)');
   ctx.fillStyle = halo;
-  ctx.fillRect(kx - t * 1.25, ky - t * 1.25, t * 2.5, t * 2.5);
+  ctx.fillRect(kx - t * 1.45, ky - t * 1.45, t * 2.9, t * 2.9);
   ctx.save();
   ctx.translate(kx, ky + bob);
-  ctx.scale(keeper.face * 1.25, 1.25);
+  ctx.scale(keeper.face * 1.48, 1.48);
   ctx.fillStyle = 'rgba(90,60,10,.25)';
   ctx.beginPath(); ctx.ellipse(0, t * 0.42, t * 0.34, t * 0.10, 0, 0, Math.PI * 2);
   ctx.fill();
   // round amber body with a white outline ring
-  ctx.fillStyle = hurt ? '#ffffff' : '#ff8c1a';
+  ctx.fillStyle = hurt ? '#ffffff' : '#ff9426';
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = t * 0.10;
+  ctx.lineWidth = t * 0.14;
   ctx.beginPath(); ctx.arc(0, 0, t * 0.40, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#b35400';
@@ -272,19 +281,19 @@ export function drawOwl(ctx, owl, geo, time) {
   const flap = Math.sin(time * 7 + owl.blink * 3) * t * 0.08;
   ctx.save();
   ctx.translate(ox, oy);
-  ctx.scale(1.22, 1.22);
+  ctx.scale(1.44, 1.44);
   ctx.fillStyle = 'rgba(60,30,90,.25)';
   ctx.beginPath(); ctx.ellipse(0, t * 0.42, t * 0.32, t * 0.10, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#7c4dbd';
+  ctx.fillStyle = '#8a5fd0';
   for (const side of [-1, 1]) {
     ctx.beginPath();
     ctx.ellipse(side * t * 0.38, flap, t * 0.20, t * 0.30, side * 0.5, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = t * 0.09;
-  ctx.fillStyle = '#8b5cf6';
+  ctx.lineWidth = t * 0.13;
+  ctx.fillStyle = '#9d6ff5';
   ctx.beginPath(); ctx.ellipse(0, 0, t * 0.36, t * 0.42, 0, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ede9fe';

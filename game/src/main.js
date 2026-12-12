@@ -35,19 +35,20 @@ function drawActors(time) {
     const sx = geo.x + (star.x + 0.5) * geo.tile;
     const sy = geo.y + (star.y + 0.5) * geo.tile +
                Math.sin(time * 3 + star.x) * 2;
-    drawStar(ctx, sx, sy, geo.tile * 0.30, '#ff7ab6');
+    drawStar(ctx, sx, sy, geo.tile * 0.38, '#ff5fa2');
   }
   for (const key of run.keysLeft) {
     if (key.taken) continue;
     const kx = geo.x + (key.x + 0.5) * geo.tile;
     const ky = geo.y + (key.y + 0.5) * geo.tile +
                Math.sin(time * 2.6 + key.y) * 3;
-    const halo = ctx.createRadialGradient(kx, ky, 2, kx, ky, geo.tile);
-    halo.addColorStop(0, 'rgba(255,205,70,.65)');
+    const halo = ctx.createRadialGradient(kx, ky, 2, kx, ky, geo.tile * 1.2);
+    halo.addColorStop(0, 'rgba(255,205,70,.80)');
     halo.addColorStop(1, 'rgba(255,205,70,0)');
     ctx.fillStyle = halo;
-    ctx.fillRect(kx - geo.tile, ky - geo.tile, geo.tile * 2, geo.tile * 2);
-    drawKey(ctx, kx, ky, geo.tile * 0.85, -0.5 + Math.sin(time * 2) * 0.12);
+    ctx.fillRect(kx - geo.tile * 1.2, ky - geo.tile * 1.2,
+                 geo.tile * 2.4, geo.tile * 2.4);
+    drawKey(ctx, kx, ky, geo.tile * 1.05, -0.5 + Math.sin(time * 2) * 0.12);
   }
   for (const owl of run.guardians) drawOwl(ctx, owl, geo, time);
   drawKeeper(ctx, run, geo, time);
