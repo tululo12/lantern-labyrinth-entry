@@ -4,7 +4,8 @@
 
 import { newRun, startRun, loadLevel, tickWorld } from './world.js';
 import { drawBackdrop, drawMaze, drawGate, drawKey, drawStar,
-         drawKeeper, drawOwl, mazeGeometry } from './render.js';
+         drawKeeper, drawOwl, drawCoverHeroes,
+         mazeGeometry } from './render.js';
 import { drawHud, drawMessage, drawTitle, drawVictory,
          drawDefeat } from './hud.js';
 import { createInput, drawControlsHint } from './input.js';
@@ -35,20 +36,20 @@ function drawActors(time) {
     const sx = geo.x + (star.x + 0.5) * geo.tile;
     const sy = geo.y + (star.y + 0.5) * geo.tile +
                Math.sin(time * 3 + star.x) * 2;
-    drawStar(ctx, sx, sy, geo.tile * 0.38, '#ff5fa2');
+    drawStar(ctx, sx, sy, geo.tile * 0.50, '#ff5fa2');
   }
   for (const key of run.keysLeft) {
     if (key.taken) continue;
     const kx = geo.x + (key.x + 0.5) * geo.tile;
     const ky = geo.y + (key.y + 0.5) * geo.tile +
                Math.sin(time * 2.6 + key.y) * 3;
-    const halo = ctx.createRadialGradient(kx, ky, 2, kx, ky, geo.tile * 1.2);
-    halo.addColorStop(0, 'rgba(255,205,70,.80)');
-    halo.addColorStop(1, 'rgba(255,205,70,0)');
+    const halo = ctx.createRadialGradient(kx, ky, 2, kx, ky, geo.tile * 1.45);
+    halo.addColorStop(0, 'rgba(255,214,90,.90)');
+    halo.addColorStop(1, 'rgba(255,214,90,0)');
     ctx.fillStyle = halo;
-    ctx.fillRect(kx - geo.tile * 1.2, ky - geo.tile * 1.2,
-                 geo.tile * 2.4, geo.tile * 2.4);
-    drawKey(ctx, kx, ky, geo.tile * 1.05, -0.5 + Math.sin(time * 2) * 0.12);
+    ctx.fillRect(kx - geo.tile * 1.45, ky - geo.tile * 1.45,
+                 geo.tile * 2.9, geo.tile * 2.9);
+    drawKey(ctx, kx, ky, geo.tile * 1.32, -0.5 + Math.sin(time * 2) * 0.12);
   }
   for (const owl of run.guardians) drawOwl(ctx, owl, geo, time);
   drawKeeper(ctx, run, geo, time);
@@ -70,6 +71,7 @@ function frame(now) {
   drawBackdrop(ctx, time);
   if (run.screen === 'title') {
     drawActors(time);
+    drawCoverHeroes(ctx, time);
     drawTitle(ctx, run, time);
   } else {
     drawActors(time);

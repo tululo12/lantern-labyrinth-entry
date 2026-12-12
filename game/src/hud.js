@@ -2,7 +2,8 @@
 // victory / defeat banners. Text is sized to survive being shrunk:
 // level, keys, hearts and the clock all read at thumbnail scale.
 
-import { VIEW, drawKey, drawStar } from './render.js';
+import { VIEW, drawKey, drawStar, drawGateEmblem,
+         drawLanternEmblem } from './render.js';
 
 const INK = '#173f35';
 const CREAM = '#fff8e6';
@@ -15,15 +16,15 @@ function pill(ctx, x, y, w, h, fill) {
 }
 
 export function drawHud(ctx, run) {
-  ctx.fillStyle = '#fff6dd';
+  ctx.fillStyle = '#fffaf0';
   ctx.fillRect(0, 0, VIEW.w, VIEW.hud);
-  ctx.fillStyle = '#f5b301';
-  ctx.fillRect(0, VIEW.hud - 6, VIEW.w, 6);
+  ctx.fillStyle = '#ff7a59';
+  ctx.fillRect(0, VIEW.hud - 7, VIEW.w, 7);
   ctx.textAlign = 'left';
   ctx.fillStyle = INK;
-  ctx.font = 'bold 39px Georgia, serif';
-  ctx.fillText('LEVEL ' + (run.levelIndex + 1) + ' / 3', 24, 44);
-  ctx.font = 'italic bold 23px Georgia, serif';
+  ctx.font = 'bold 43px Georgia, serif';
+  ctx.fillText('LEVEL ' + (run.levelIndex + 1) + ' / 3', 22, 46);
+  ctx.font = 'italic bold 25px Georgia, serif';
   ctx.fillStyle = '#0d7a5c';
   ctx.fillText(run.level.spec.name, 26, 76);
   // keys: filled gold when held, pale outline while still hidden
@@ -34,9 +35,9 @@ export function drawHud(ctx, run) {
     ctx.globalAlpha = 1;
   }
   ctx.fillStyle = INK;
-  ctx.font = 'bold 30px Georgia, serif';
-  ctx.fillText(run.keysHeld + ' / ' + run.keysTotal + ' keys', 316, 78);
-  drawStar(ctx, 566, 36, 23, '#ff5fa2');
+  ctx.font = 'bold 33px Georgia, serif';
+  ctx.fillText(run.keysHeld + ' / ' + run.keysTotal + ' keys', 312, 76);
+  drawStar(ctx, 566, 36, 26, '#ff5fa2');
   ctx.fillText(String(run.stars), 598, 48);
   ctx.font = 'bold 25px Georgia, serif';
   ctx.fillText('stars', 598, 78);
@@ -64,47 +65,47 @@ export function drawHud(ctx, run) {
 
 export function drawMessage(ctx, run) {
   if (run.elapsed > run.messageUntil || !run.message) return;
-  ctx.font = 'bold 32px Georgia, serif';
-  const w = ctx.measureText(run.message).width + 56;
-  pill(ctx, (VIEW.w - w) / 2, VIEW.h - 66, w, 54, 'rgba(255,248,230,.97)');
-  ctx.strokeStyle = '#f5b301';
-  ctx.lineWidth = 4;
+  ctx.font = 'bold 35px Georgia, serif';
+  const w = ctx.measureText(run.message).width + 64;
+  pill(ctx, (VIEW.w - w) / 2, VIEW.h - 72, w, 60, 'rgba(255,250,240,.98)');
+  ctx.strokeStyle = '#ff7a59';
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.roundRect((VIEW.w - w) / 2, VIEW.h - 66, w, 54, 27);
+  ctx.roundRect((VIEW.w - w) / 2, VIEW.h - 72, w, 60, 30);
   ctx.stroke();
   ctx.fillStyle = '#0d5c4a';
   ctx.textAlign = 'center';
-  ctx.fillText(run.message, VIEW.w / 2, VIEW.h - 30);
+  ctx.fillText(run.message, VIEW.w / 2, VIEW.h - 32);
   ctx.textAlign = 'left';
 }
 
 export function drawTitle(ctx, run, time) {
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(255,250,236,.94)';
+  ctx.fillStyle = 'rgba(255,253,244,.97)';
   ctx.beginPath();
-  ctx.roundRect(82, 26, 860, 150, 26);
+  ctx.roundRect(52, 16, 920, 152, 28);
   ctx.fill();
-  ctx.strokeStyle = '#f5b301';
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#ff7a59';
+  ctx.lineWidth = 7;
   ctx.stroke();
   ctx.fillStyle = INK;
-  ctx.font = 'bold 64px Georgia, serif';
-  ctx.fillText('LANTERN LABYRINTH', VIEW.w / 2, 102);
-  ctx.font = 'italic 27px Georgia, serif';
+  ctx.font = 'bold 76px Georgia, serif';
+  ctx.fillText('LANTERN LABYRINTH', VIEW.w / 2, 98);
+  ctx.font = 'italic bold 29px Georgia, serif';
   ctx.fillStyle = '#0d5c4a';
   ctx.fillText('Find the golden keys. Dodge the owl guardians. Escape the hedge!',
                VIEW.w / 2, 146);
   const chips = ['3 levels of maze', 'owl guardians hunt you',
                  'stars & a ticking clock'];
-  ctx.font = 'bold 27px Georgia, serif';
-  let cx = 128;
+  ctx.font = 'bold 29px Georgia, serif';
+  let cx = 92;
   for (const chip of chips) {
-    const w = ctx.measureText(chip).width + 42;
-    pill(ctx, cx, VIEW.h - 68, w, 52, '#f7b731');
+    const w = ctx.measureText(chip).width + 46;
+    pill(ctx, cx, VIEW.h - 70, w, 56, '#ffc94d');
     ctx.strokeStyle = '#b97d00';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(cx, VIEW.h - 68, w, 52, 26);
+    ctx.roundRect(cx, VIEW.h - 70, w, 56, 28);
     ctx.stroke();
     ctx.fillStyle = '#5c3a00';
     ctx.fillText(chip, cx + w / 2, VIEW.h - 33);
@@ -112,70 +113,72 @@ export function drawTitle(ctx, run, time) {
   }
   const pulse = 1 + Math.sin(time * 3) * 0.03;
   ctx.save();
-  ctx.translate(VIEW.w / 2, 214);
+  ctx.translate(VIEW.w / 2, 206);
   ctx.scale(pulse, pulse);
-  pill(ctx, -212, -30, 424, 60, '#ef5350');
+  pill(ctx, -228, -31, 456, 62, '#ff6b57');
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.roundRect(-212, -30, 424, 60, 30);
+  ctx.roundRect(-228, -31, 456, 62, 31);
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 34px Georgia, serif';
-  ctx.fillText('▶  PRESS ENTER TO PLAY', 0, 12);
+  ctx.font = 'bold 36px Georgia, serif';
+  ctx.fillText('PRESS ENTER TO PLAY', 0, 13);
   ctx.restore();
   ctx.textAlign = 'left';
 }
 
-function banner(ctx, title, colour) {
-  ctx.fillStyle = 'rgba(255,250,236,.97)';
+function banner(ctx, title, colour, titleSize) {
+  ctx.fillStyle = 'rgba(255,253,244,.98)';
   ctx.beginPath();
-  ctx.roundRect(142, 166, 740, 308, 30);
+  ctx.roundRect(92, 108, 840, 428, 34);
   ctx.fill();
   ctx.strokeStyle = colour;
-  ctx.lineWidth = 8;
+  ctx.lineWidth = 9;
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.fillStyle = colour;
-  ctx.font = 'bold 66px Georgia, serif';
-  ctx.fillText(title, VIEW.w / 2, 262);
+  ctx.font = 'bold ' + titleSize + 'px Georgia, serif';
+  ctx.fillText(title, VIEW.w / 2, 348);
 }
 
 export function drawVictory(ctx, run) {
-  banner(ctx, 'YOU ESCAPED! 🎉', '#0d7a4a');
+  banner(ctx, 'YOU ESCAPED!', '#0e9a5a', 88);
+  drawGateEmblem(ctx, VIEW.w / 2, 208, 128, 150);
   ctx.fillStyle = INK;
-  ctx.font = 'bold 35px Georgia, serif';
-  ctx.fillText('All 3 golden gates opened', VIEW.w / 2, 318);
+  ctx.font = 'bold 38px Georgia, serif';
+  ctx.fillText('All 3 golden gates opened', VIEW.w / 2, 398);
   for (let i = 0; i < 5; i++) {
-    drawStar(ctx, VIEW.w / 2 - 132 + i * 66, 362, 28,
+    drawStar(ctx, VIEW.w / 2 - 144 + i * 72, 438, 30,
              i < 4 ? '#f5b301' : '#e5d9b8');
   }
   ctx.fillStyle = INK;
-  ctx.font = 'bold 34px Georgia, serif';
+  ctx.font = 'bold 37px Georgia, serif';
   ctx.fillText('Score ' + run.score + '   ·   Stars ' + run.stars +
                ' / ' + run.starsTotal + '   ·   Hearts ' + run.hearts + ' ♥',
-               VIEW.w / 2, 420);
-  ctx.font = 'italic bold 26px Georgia, serif';
+               VIEW.w / 2, 492);
+  ctx.font = 'italic bold 27px Georgia, serif';
   ctx.fillStyle = '#0d5c4a';
-  ctx.fillText('Press Enter to wander the garden again', VIEW.w / 2, 458);
+  ctx.fillText('Press Enter to wander the garden again', VIEW.w / 2, 526);
   ctx.textAlign = 'left';
 }
 
 export function drawDefeat(ctx, run) {
   const timedOut = run.secondsLeft <= 0;
-  banner(ctx, 'THE LANTERN FADES', '#b35400');
+  banner(ctx, 'THE LANTERN FADES', '#d96c1e', 76);
+  drawLanternEmblem(ctx, VIEW.w / 2, 232, 88);
   ctx.fillStyle = INK;
-  ctx.font = 'bold 35px Georgia, serif';
+  ctx.font = 'bold 38px Georgia, serif';
   ctx.fillText(timedOut ? 'Time ran out in ' + run.level.spec.name
                         : 'The owl guardians caught you',
-               VIEW.w / 2, 322);
-  ctx.font = 'bold 33px Georgia, serif';
+               VIEW.w / 2, 402);
+  ctx.font = 'bold 36px Georgia, serif';
   ctx.fillText('Reached level ' + (run.levelIndex + 1) + ' of 3   ·   Keys ' +
                run.keysHeld + ' / ' + run.keysTotal + '   ·   Score ' + run.score,
-               VIEW.w / 2, 382);
-  ctx.font = 'italic bold 26px Georgia, serif';
+               VIEW.w / 2, 458);
+  ctx.font = 'italic bold 27px Georgia, serif';
   ctx.fillStyle = '#0d5c4a';
   ctx.fillText('Press Enter — the garden is brighter the second time',
-               VIEW.w / 2, 442);
+               VIEW.w / 2, 508);
   ctx.textAlign = 'left';
 }

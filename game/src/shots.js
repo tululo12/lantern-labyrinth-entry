@@ -27,8 +27,8 @@ export function applyShot(run, name) {
     loadLevel(run, 1);
     run.screen = 'play';
     run.hearts = 2;
-    run.stars = 7;
-    run.score = 1180;
+    run.stars = 9;
+    run.score = 1260;
     placeKeeperMidMaze(run);
     run.keysHeld = 2;
     run.keysLeft[0].taken = true;
@@ -56,10 +56,10 @@ function placeKeeperMidMaze(run) {
     run.trail.push({ x: Math.max(0, x + dx),
                      y: Math.min(maze.rows - 1, y + dy) });
   }
-  // bring one owl into view, a few hedges away from the keeper
+  // bring one owl close behind the keeper, mid-hunt
   if (run.guardians[0]) {
     const owl = run.guardians[0];
-    owl.x = Math.min(maze.cols - 1, x + 4);
+    owl.x = Math.min(maze.cols - 1, x + 3);
     owl.y = Math.max(0, y - 2);
     owl.px = owl.x; owl.py = owl.y; owl.tx = undefined;
   }
@@ -104,7 +104,7 @@ function applyEndShot(run, name) {
 // Keep the still-hidden keys where a viewer can actually see them:
 // upper corridors, away from the banner and the message pill.
 function showRemainingKeys(run) {
-  const spots = [{ x: 3, y: 3 }, { x: 15, y: 4 }];
+  const spots = [{ x: 4, y: 3 }, { x: 15, y: 4 }];
   let i = 0;
   for (const key of run.keysLeft) {
     if (key.taken) continue;

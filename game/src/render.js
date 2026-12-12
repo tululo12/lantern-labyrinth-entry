@@ -6,12 +6,14 @@
 export const VIEW = { w: 1024, h: 640, hud: 88 };
 
 const INK = '#173f35';
-const HEDGE = '#17856a';
-const HEDGE_TOP = '#2bb583';
-const SAND = '#fbeec2';
-const SAND_ALT = '#f6e2a8';
+const HEDGE = '#1a9e7a';
+const HEDGE_TOP = '#3fd19e';
+const SAND = '#fff3cf';
+const SAND_ALT = '#ffe9b0';
 const GOLD = '#f5b301';
-const CREAM = '#fff8e6';
+const CREAM = '#fffaf0';
+const CORAL = '#ff7a59';
+const PEACH = '#ffc4a3';
 
 export function mazeGeometry(level) {
   const tile = Math.min(964 / level.maze.cols, 512 / level.maze.rows);
@@ -33,13 +35,16 @@ function roundRect(ctx, x, y, w, h, r) {
 
 export function drawBackdrop(ctx, time) {
   const sky = ctx.createLinearGradient(0, 0, 0, VIEW.h);
-  sky.addColorStop(0, '#d2f4f6');
-  sky.addColorStop(0.45, '#fef7e2');
-  sky.addColorStop(1, '#ffecbc');
+  sky.addColorStop(0, '#ffe9d2');
+  sky.addColorStop(0.45, '#fff8e6');
+  sky.addColorStop(1, '#ffedbe');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, VIEW.w, VIEW.h);
-  ctx.fillStyle = '#ffd94d';
-  ctx.beginPath(); ctx.arc(948, 64, 40, 0, Math.PI * 2); ctx.fill();
+  // a pale coral sunset disc, the cover's signature colour
+  ctx.fillStyle = PEACH;
+  ctx.beginPath(); ctx.arc(948, 64, 46, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffe066';
+  ctx.beginPath(); ctx.arc(948, 64, 34, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.85)';
   for (const [cx, cy, s] of [[130, 52, 1], [420, 34, 0.7], [720, 58, 0.85]]) {
     ctx.beginPath();
@@ -47,7 +52,7 @@ export function drawBackdrop(ctx, time) {
     ctx.ellipse(cx + 34 * s, cy + 5 * s, 38 * s, 13 * s, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = '#a8e6b4';
+  ctx.fillStyle = '#c2f0c9';
   ctx.beginPath();
   ctx.ellipse(120, 660, 420, 90, 0, Math.PI, Math.PI * 2);
   ctx.ellipse(900, 670, 460, 100, 0, Math.PI, Math.PI * 2);
@@ -133,7 +138,7 @@ function centre(geo, cx, cy) {
 
 export function drawGate(ctx, run, geo, time) {
   const [gx, gy] = centre(geo, run.level.gate.x, run.level.gate.y);
-  const t = geo.tile * 1.52;
+  const t = geo.tile * 1.82;
   const open = run.keysHeld >= run.keysTotal;
   const glow = ctx.createRadialGradient(gx, gy, 4, gx, gy, t * 1.5);
   glow.addColorStop(0, open ? 'rgba(255,215,60,.90)' : 'rgba(255,190,40,.50)');
@@ -181,15 +186,15 @@ export function drawKey(ctx, x, y, size, angle) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  ctx.strokeStyle = '#b97d00';
-  ctx.fillStyle = GOLD;
-  ctx.lineWidth = size * 0.16;
+  ctx.strokeStyle = '#d99a00';
+  ctx.fillStyle = '#ffc21f';
+  ctx.lineWidth = size * 0.10;
   ctx.beginPath(); ctx.arc(-size * 0.34, 0, size * 0.30, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = CREAM;
   ctx.beginPath(); ctx.arc(-size * 0.34, 0, size * 0.13, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = GOLD;
+  ctx.strokeStyle = '#ffc21f';
   ctx.lineWidth = size * 0.20;
   ctx.beginPath();
   ctx.moveTo(-size * 0.08, 0); ctx.lineTo(size * 0.55, 0);
@@ -227,14 +232,14 @@ export function drawKeeper(ctx, run, geo, time) {
   ctx.fillRect(kx - t * 1.45, ky - t * 1.45, t * 2.9, t * 2.9);
   ctx.save();
   ctx.translate(kx, ky + bob);
-  ctx.scale(keeper.face * 1.48, 1.48);
+  ctx.scale(keeper.face * 1.76, 1.76);
   ctx.fillStyle = 'rgba(90,60,10,.25)';
   ctx.beginPath(); ctx.ellipse(0, t * 0.42, t * 0.34, t * 0.10, 0, 0, Math.PI * 2);
   ctx.fill();
   // round amber body with a white outline ring
-  ctx.fillStyle = hurt ? '#ffffff' : '#ff9426';
+  ctx.fillStyle = hurt ? '#ffffff' : '#ffa63d';
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = t * 0.14;
+  ctx.lineWidth = t * 0.17;
   ctx.beginPath(); ctx.arc(0, 0, t * 0.40, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#b35400';
@@ -281,19 +286,19 @@ export function drawOwl(ctx, owl, geo, time) {
   const flap = Math.sin(time * 7 + owl.blink * 3) * t * 0.08;
   ctx.save();
   ctx.translate(ox, oy);
-  ctx.scale(1.44, 1.44);
+  ctx.scale(1.72, 1.72);
   ctx.fillStyle = 'rgba(60,30,90,.25)';
   ctx.beginPath(); ctx.ellipse(0, t * 0.42, t * 0.32, t * 0.10, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#8a5fd0';
+  ctx.fillStyle = '#a67fe8';
   for (const side of [-1, 1]) {
     ctx.beginPath();
     ctx.ellipse(side * t * 0.38, flap, t * 0.20, t * 0.30, side * 0.5, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = t * 0.13;
-  ctx.fillStyle = '#9d6ff5';
+  ctx.lineWidth = t * 0.16;
+  ctx.fillStyle = '#b18cff';
   ctx.beginPath(); ctx.ellipse(0, 0, t * 0.36, t * 0.42, 0, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ede9fe';
@@ -317,4 +322,332 @@ export function drawOwl(ctx, owl, geo, time) {
   ctx.lineTo(0, t * 0.10);
   ctx.closePath(); ctx.fill();
   ctx.restore();
+}
+
+// --- Cover heroes -------------------------------------------------
+// The title screen is a stage: the maze stays visible behind, but
+// the keeper, the owl and the golden gate step forward at poster
+// size so the cast reads before a single hedge does. A coral
+// sunset arch separates this garden from every teal clone.
+
+function heroKeeper(ctx, x, y, r, time) {
+  const bob = Math.sin(time * 2.2) * 4;
+  const halo = ctx.createRadialGradient(x, y, 10, x, y, r * 1.9);
+  halo.addColorStop(0, 'rgba(255,214,90,.75)');
+  halo.addColorStop(1, 'rgba(255,214,90,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - r * 1.9, y - r * 1.9, r * 3.8, r * 3.8);
+  ctx.save();
+  ctx.translate(x, y + bob);
+  // tail sweeping behind, cream-tipped
+  ctx.fillStyle = '#ff9426';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.95, r * 0.55, r * 0.55, r * 0.30, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = CREAM;
+  ctx.beginPath();
+  ctx.ellipse(-r * 1.32, r * 0.34, r * 0.30, r * 0.20, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  // ears with coral inners
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = '#ff8c1a';
+    ctx.beginPath();
+    ctx.moveTo(side * r * 0.62, -r * 0.62);
+    ctx.lineTo(side * r * 0.92, -r * 1.42);
+    ctx.lineTo(side * r * 0.10, -r * 0.92);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = PEACH;
+    ctx.beginPath();
+    ctx.moveTo(side * r * 0.58, -r * 0.78);
+    ctx.lineTo(side * r * 0.76, -r * 1.20);
+    ctx.lineTo(side * r * 0.28, -r * 0.90);
+    ctx.closePath(); ctx.fill();
+  }
+  // big round amber body, thick white poster outline
+  ctx.fillStyle = '#ffb154';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = r * 0.11;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#b35400';
+  ctx.lineWidth = r * 0.035;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  // cream belly and muzzle
+  ctx.fillStyle = CREAM;
+  ctx.beginPath();
+  ctx.ellipse(r * 0.08, r * 0.52, r * 0.58, r * 0.44, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(r * 0.30, r * 0.18, r * 0.52, r * 0.36, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // eyes, nose, smile, cheek
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(r * 0.08, -r * 0.30, r * 0.10, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(r * 0.58, -r * 0.26, r * 0.10, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(r * 0.11, -r * 0.34, r * 0.035, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(r * 0.61, -r * 0.30, r * 0.035, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.ellipse(r * 0.72, r * 0.10, r * 0.13, r * 0.10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = r * 0.045;
+  ctx.beginPath();
+  ctx.arc(r * 0.42, r * 0.22, r * 0.26, 0.15 * Math.PI, 0.75 * Math.PI);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,122,89,.65)';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.42, r * 0.08, r * 0.20, r * 0.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // coral scarf with a flowing tail
+  ctx.fillStyle = CORAL;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.85, r * 0.42);
+  ctx.quadraticCurveTo(0, r * 0.95, r * 0.85, r * 0.42);
+  ctx.lineTo(r * 0.62, r * 0.82);
+  ctx.quadraticCurveTo(0, r * 0.60, -r * 0.62, r * 0.82);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.70, r * 0.62);
+  ctx.quadraticCurveTo(-r * 1.25, r * 0.95, -r * 1.05, r * 1.38);
+  ctx.lineTo(-r * 0.55, r * 1.05);
+  ctx.closePath(); ctx.fill();
+  // the lantern, held high and glowing
+  ctx.strokeStyle = '#7c4a03';
+  ctx.lineWidth = r * 0.07;
+  ctx.beginPath();
+  ctx.moveTo(r * 0.72, r * 0.38);
+  ctx.lineTo(r * 1.18, r * 0.02);
+  ctx.stroke();
+  ctx.fillStyle = '#ffe98a';
+  ctx.strokeStyle = '#b97d00';
+  ctx.lineWidth = r * 0.05;
+  roundRect(ctx, r * 0.98, -r * 0.52, r * 0.52, r * 0.72, r * 0.12);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff7cc';
+  ctx.beginPath(); ctx.arc(r * 1.24, -r * 0.16, r * 0.17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function heroOwl(ctx, x, y, r, time) {
+  const bob = Math.sin(time * 2.6 + 1.3) * 5;
+  ctx.save();
+  ctx.translate(x, y + bob);
+  // wide wings, raised like a guardian blocking the path
+  ctx.fillStyle = '#a67fe8';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(side * r * 0.95, -r * 0.10, r * 0.42, r * 0.78,
+                side * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c4a6ff';
+    ctx.beginPath();
+    ctx.ellipse(side * r * 0.88, -r * 0.02, r * 0.26, r * 0.55,
+                side * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#a67fe8';
+  }
+  // ear tufts
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * r * 0.55, -r * 0.95);
+    ctx.lineTo(side * r * 0.85, -r * 1.45);
+    ctx.lineTo(side * r * 0.15, -r * 1.10);
+    ctx.closePath(); ctx.fill();
+  }
+  // big violet body, white poster outline
+  ctx.fillStyle = '#bda1ff';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = r * 0.10;
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 0.88, r * 1.05, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f3efff';
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.42, r * 0.55, r * 0.58, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // scalloped belly feathers
+  ctx.strokeStyle = '#c4a6ff';
+  ctx.lineWidth = r * 0.045;
+  for (let row = 0; row < 3; row++) {
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.arc(i * r * 0.30, r * (0.28 + row * 0.26), r * 0.15,
+              0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+    }
+  }
+  // huge guardian eyes
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(side * r * 0.36, -r * 0.42, r * 0.30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(side * r * 0.36, -r * 0.42, r * 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(side * r * 0.41, -r * 0.48, r * 0.05, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // stern brows and golden beak
+  ctx.strokeStyle = '#6d3fc0';
+  ctx.lineWidth = r * 0.09;
+  ctx.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * r * 0.66, -r * 0.82);
+    ctx.lineTo(side * r * 0.14, -r * 0.66);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#ffb340';
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.18, -r * 0.14);
+  ctx.lineTo(r * 0.18, -r * 0.14);
+  ctx.lineTo(0, r * 0.14);
+  ctx.closePath(); ctx.fill();
+  // talons
+  ctx.strokeStyle = '#ffb340';
+  ctx.lineWidth = r * 0.07;
+  for (const side of [-1, 1]) {
+    for (const toe of [-0.14, 0, 0.14]) {
+      ctx.beginPath();
+      ctx.moveTo(side * r * 0.34, r * 1.02);
+      ctx.lineTo(side * r * 0.34 + toe * r, r * 1.20);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function heroGate(ctx, x, y, w, h, time) {
+  const glow = ctx.createRadialGradient(x, y, 10, x, y, w * 1.5);
+  glow.addColorStop(0, 'rgba(255,224,102,.85)');
+  glow.addColorStop(1, 'rgba(255,224,102,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - w * 1.5, y - w * 1.5, w * 3, w * 3);
+  const arch = () => {
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, y + h / 2);
+    ctx.lineTo(x - w / 2, y - h * 0.12);
+    ctx.quadraticCurveTo(x, y - h * 0.72, x + w / 2, y - h * 0.12);
+    ctx.lineTo(x + w / 2, y + h / 2);
+    ctx.closePath();
+  };
+  // open doorway: pale sunrise inside, gold frame outside
+  arch();
+  ctx.fillStyle = '#fff3b0';
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 16;
+  ctx.stroke();
+  arch();
+  ctx.strokeStyle = '#e8a200';
+  ctx.lineWidth = 15;
+  ctx.stroke();
+  // sun rays spilling from the doorway
+  ctx.strokeStyle = 'rgba(255,183,71,.85)';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI * (0.12 + i * 0.127);
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(a) * w * 0.30, y - Math.sin(a) * h * 0.30);
+    ctx.lineTo(x + Math.cos(a) * w * 0.44, y - Math.sin(a) * h * 0.44);
+    ctx.stroke();
+  }
+  drawStar(ctx, x, y - h * 0.08 + Math.sin(time * 3) * 3, w * 0.20, '#ffb340');
+  // coral banners on the gate posts
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = CORAL;
+    ctx.beginPath();
+    ctx.moveTo(x + side * w * 0.50, y - h * 0.18);
+    ctx.lineTo(x + side * w * 0.78, y - h * 0.06);
+    ctx.lineTo(x + side * w * 0.50, y + h * 0.08);
+    ctx.closePath(); ctx.fill();
+  }
+}
+
+export function drawCoverHeroes(ctx, time) {
+  // coral sunset arch + pale sun wash over the maze stage
+  const wash = ctx.createRadialGradient(512, 430, 60, 512, 430, 430);
+  wash.addColorStop(0, 'rgba(255,220,170,.55)');
+  wash.addColorStop(1, 'rgba(255,196,163,0)');
+  ctx.fillStyle = wash;
+  ctx.fillRect(60, 120, 904, 520);
+  ctx.strokeStyle = 'rgba(255,122,89,.80)';
+  ctx.lineWidth = 20;
+  ctx.beginPath();
+  ctx.arc(512, 585, 395, Math.PI * 1.08, Math.PI * 1.92);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,196,163,.95)';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(512, 585, 362, Math.PI * 1.08, Math.PI * 1.92);
+  ctx.stroke();
+  // the cast, poster size: gate centre, keeper left, owl right
+  heroGate(ctx, 512, 445, 190, 255, time);
+  const keyGlow = ctx.createRadialGradient(512, 292, 6, 512, 292, 120);
+  keyGlow.addColorStop(0, 'rgba(255,224,102,.90)');
+  keyGlow.addColorStop(1, 'rgba(255,224,102,0)');
+  ctx.fillStyle = keyGlow;
+  ctx.fillRect(392, 172, 240, 240);
+  drawKey(ctx, 512, 292, 128, -0.45 + Math.sin(time * 2) * 0.06);
+  heroKeeper(ctx, 198, 438, 112, time);
+  heroOwl(ctx, 832, 432, 92, time);
+  // sparkle stars framing the trio
+  const sparks = [[92, 262, 20], [330, 250, 15], [700, 246, 17],
+                  [938, 272, 20], [392, 540, 14], [648, 536, 14]];
+  sparks.forEach(([sx, sy, ss], i) => {
+    drawStar(ctx, sx, sy + Math.sin(time * 3 + i * 1.7) * 3, ss,
+             i % 2 ? '#ff8fb8' : '#ffd94d');
+  });
+}
+
+// End-state emblems, drawn big enough to read in a thumbnail cell.
+export function drawGateEmblem(ctx, x, y, w, h) {
+  heroGate(ctx, x, y, w, h, 2.4);
+  drawKey(ctx, x - w * 0.95, y + h * 0.18, w * 0.55, -0.5);
+  drawKey(ctx, x + w * 0.95, y + h * 0.18, w * 0.55, 0.5 + Math.PI);
+}
+
+export function drawLanternEmblem(ctx, x, y, s) {
+  // the keeper's lantern, gone out: pale glass, one smoke curl,
+  // a crescent moon keeping it company
+  ctx.strokeStyle = '#9db8c9';
+  ctx.lineWidth = s * 0.07;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(x, y - s * 0.72, s * 0.30, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.stroke();
+  ctx.fillStyle = '#eef6fb';
+  ctx.strokeStyle = '#7d99ad';
+  ctx.lineWidth = s * 0.06;
+  roundRect(ctx, x - s * 0.42, y - s * 0.55, s * 0.84, s * 1.05, s * 0.16);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d9e8f2';
+  ctx.beginPath();
+  ctx.ellipse(x, y + s * 0.05, s * 0.20, s * 0.30, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(125,153,173,.75)';
+  ctx.lineWidth = s * 0.055;
+  ctx.beginPath();
+  ctx.moveTo(x, y - s * 0.95);
+  ctx.bezierCurveTo(x + s * 0.30, y - s * 1.10,
+                    x - s * 0.26, y - s * 1.20,
+                    x + s * 0.08, y - s * 1.36);
+  ctx.stroke();
+  ctx.fillStyle = '#ffe98a';
+  ctx.beginPath();
+  ctx.arc(x + s * 0.95, y - s * 0.85, s * 0.34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fffaf0';
+  ctx.beginPath();
+  ctx.arc(x + s * 1.12, y - s * 0.96, s * 0.30, 0, Math.PI * 2);
+  ctx.fill();
+  drawStar(ctx, x - s * 1.0, y - s * 0.55, s * 0.18, '#c4a6ff');
+  drawStar(ctx, x - s * 0.85, y + s * 0.35, s * 0.13, '#ff8fb8');
 }
