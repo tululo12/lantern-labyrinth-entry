@@ -1,0 +1,85 @@
+// main.js — wires the garden together: backdrop, maze, actors,
+// HUD and screens, on one requestAnimationFrame loop. A frozen
+// screenshot preset skips the simulation and pins the clock.
+
+import { newRun, startRun, loadLevel, tickWorld } from './world.js';
+import { drawBackdrop, drawMaze, drawGate, drawKey, drawStar,
+         drawKeeper, drawOwl, mazeGeometry } from './render.js';
+import { drawHud, drawMessage, drawTitle, drawVictory,
+         drawDefeat } from './hud.js';
+import { createInput, drawControlsHint } from './input.js';
+import { applyShot } from './shots.js';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const run = newRun();
+startRun(run);
+run.screen = 'title';
+
+const params = new URLSearchParams(location.search);
+const shot = params.get('shot');
+const frozen = shot ? applyShot(run, shot) : false;
+
+const { input, attachTouch } = createInput(canvas, () => {
+  if (frozen) return;
+  if (run.screen !== 'play') startRun(run);
+});
+attachTouch();
+
+function drawActors(time) {
+  const geo = mazeGeometry(run.level);
+  drawMaze(ctx, run, geo);
+  drawGate(ctx, run, geo, time);
+  for (const star of run.starsLeft) {
+    if (star.taken) continue;
+    const sx = geo.x + (star.x + 0.5) * geo.tile;
+    const sy = geo.y + (star.y + 0.5) * geo.tile +
+               Math.sin(time * 3 + star.x) * 2;
+    drawStar(ctx, sx, sy, geo.tile * 0.30, '#ff7ab6');
+  }
+  for (const key of run.keysLeft) {
+    if (key.taken) continue;
+    const kx = geo.x + (key.x + 0.5) * geo.tile;
+    const ky = geo.y + (key.y + 0.5) * geo.tile +
+               Math.sin(time * 2.6 + key.y) * 3;
+    const halo = ctx.createRadialGradient(kx, ky, 2, kx, ky, geo.tile);
+    halo.addColorStop(0, 'rgba(255,205,70,.65)');
+    halo.addColorStop(1, 'rgba(255,205,70,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(kx - geo.tile, ky - geo.tile, geo.tile * 2, geo.tile * 2);
+    drawKey(ctx, kx, ky, geo.tile * 0.85, -0.5 + Math.sin(time * 2) * 0.12);
+  }
+  for (const owl of run.guardians) drawOwl(ctx, owl, geo, time);
+  drawKeeper(ctx, run, geo, time);
+  for (const s of run.sparkles) {
+    const age = run.elapsed - s.born;
+    ctx.globalAlpha = Math.max(0, 1 - age / 0.8);
+    drawStar(ctx, geo.x + (s.x + 0.5) * geo.tile,
+             geo.y + (s.y + 0.5) * geo.tile, 7, s.colour);
+    ctx.globalAlpha = 1;
+  }
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const time = frozen ? 2.4 : now / 1000;
+  if (!frozen) tickWorld(run, input.dir, dt);
+  drawBackdrop(ctx, time);
+  if (run.screen === 'title') {
+    drawActors(time);
+    drawTitle(ctx, run, time);
+  } else {
+    drawActors(time);
+    drawHud(ctx, run);
+    drawMessage(ctx, run);
+    if (run.screen === 'victory') drawVictory(ctx, run);
+    if (run.screen === 'defeat') drawDefeat(ctx, run);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// a tiny handle for play-testing in the console
+window.lanternLabyrinth = { run, startRun, loadLevel };
