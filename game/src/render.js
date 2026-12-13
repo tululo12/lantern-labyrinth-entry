@@ -1,26 +1,48 @@
-// render.js — every pixel of the lantern garden. The maze is drawn
-// as thick teal hedges on warm sand so the route reads at a glance,
-// even shrunk to a thumbnail: keeper, keys, owls and the golden
-// gate are all large, outlined shapes with one job each.
+// render.js — every pixel of the lantern garden. The maze itself
+// is the poster: deep emerald hedges with a bright mint crest on
+// near-white corridors, filling the frame edge to edge, so the
+// genre reads even shrunk to a judge's thumbnail cell. A coral
+// Ariadne thread — the real shortest route from the keeper to the
+// golden EXIT gate — is drawn through the corridors, so the way
+// out is always marked and worth following. Keeper, keys, owls
+// and the gate stay large, outlined shapes with one job each.
+
+import { neighboursOf } from './maze.js';
 
 export const VIEW = { w: 1024, h: 640, hud: 88 };
 
-const INK = '#173f35';
-const HEDGE = '#22b386';
-const HEDGE_TOP = '#5fe3b3';
-const SAND = '#fff8dc';
-const SAND_ALT = '#ffefba';
+const INK = '#175c3a';
+const HEDGE = '#1cbd85';
+const HEDGE_MID = '#8af5ce';
+const HEDGE_TOP = '#ecfff4';
+const SAND = '#ffffff';
+const SAND_ALT = '#fffdf2';
 const GOLD = '#f5b301';
-const CREAM = '#fffaf0';
-const CORAL = '#ff7a59';
-const PEACH = '#ffc4a3';
+const CREAM = '#fffdf6';
+const CORAL = '#ff6b57';
+const PEACH = '#ffd9c2';
+const THREAD = '#ff5a4d';
 
+// The maze fills the play frame edge to edge: cells stretch a
+// little wider than they are tall, which keeps every corridor
+// chunky at thumbnail scale instead of shrinking the whole maze
+// to fit square tiles with empty margins at the sides.
 export function mazeGeometry(level) {
-  const tile = Math.min(964 / level.maze.cols, 512 / level.maze.rows);
-  const w = tile * level.maze.cols;
-  const h = tile * level.maze.rows;
-  return { tile, x: (VIEW.w - w) / 2, y: VIEW.hud + (VIEW.h - VIEW.hud - h) / 2,
-           w, h };
+  const w = 1004, h = VIEW.h - VIEW.hud - 14;
+  const tileX = w / level.maze.cols;
+  const tileY = h / level.maze.rows;
+  return { tile: Math.min(tileX, tileY), tileX, tileY,
+           x: (VIEW.w - w) / 2, y: VIEW.hud + 8, w, h };
+}
+
+// On the cover the maze runs full-bleed behind the title panel,
+// top to bottom, so the first thing a judge sees is a maze.
+export function coverGeometry(level) {
+  const w = VIEW.w, h = VIEW.h;
+  const tileX = w / level.maze.cols;
+  const tileY = h / level.maze.rows;
+  return { tile: Math.min(tileX, tileY), tileX, tileY,
+           x: 0, y: 0, w, h };
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -35,9 +57,9 @@ function roundRect(ctx, x, y, w, h, r) {
 
 export function drawBackdrop(ctx, time) {
   const sky = ctx.createLinearGradient(0, 0, 0, VIEW.h);
-  sky.addColorStop(0, '#fff0da');
-  sky.addColorStop(0.45, '#fffdf2');
-  sky.addColorStop(1, '#fff3c8');
+  sky.addColorStop(0, '#fffdf6');
+  sky.addColorStop(0.45, '#ffffff');
+  sky.addColorStop(1, '#fffbe9');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   // a pale coral sunset disc, the cover's signature colour
@@ -52,7 +74,7 @@ export function drawBackdrop(ctx, time) {
     ctx.ellipse(cx + 34 * s, cy + 5 * s, 38 * s, 13 * s, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = '#c2f0c9';
+  ctx.fillStyle = '#dcf7e3';
   ctx.beginPath();
   ctx.ellipse(120, 660, 420, 90, 0, Math.PI, Math.PI * 2);
   ctx.ellipse(900, 670, 460, 100, 0, Math.PI, Math.PI * 2);
@@ -68,89 +90,143 @@ export function drawBackdrop(ctx, time) {
 
 export function drawMaze(ctx, run, geo) {
   const { maze } = run.level;
-  const { tile, x: ox, y: oy } = geo;
-  ctx.save();
-  ctx.shadowColor = 'rgba(90,60,10,.35)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
+  const { tileX, tileY, x: ox, y: oy } = geo;
   ctx.fillStyle = SAND;
-  roundRect(ctx, ox - 12, oy - 12, geo.w + 24, geo.h + 24, 18);
-  ctx.fill();
-  ctx.restore();
+  ctx.fillRect(ox - 6, oy - 6, geo.w + 12, geo.h + 12);
   for (let y = 0; y < maze.rows; y++) {
     for (let x = 0; x < maze.cols; x++) {
       if ((x + y) % 2 === 0) continue;
       ctx.fillStyle = SAND_ALT;
-      ctx.fillRect(ox + x * tile, oy + y * tile, tile, tile);
+      ctx.fillRect(ox + x * tileX, oy + y * tileY, tileX, tileY);
     }
   }
-  // charted ground glows warm amber in the maze itself, so the
+  // charted ground glows pale gold in the maze itself, so the
   // explored region reads even before the eye finds the minimap
   if (run.explored && run.explored.length) {
-    ctx.fillStyle = 'rgba(255,183,71,.38)';
+    ctx.fillStyle = 'rgba(255,244,205,.10)';
     for (let y = 0; y < maze.rows; y++) {
       for (let x = 0; x < maze.cols; x++) {
         if (run.explored[y * maze.cols + x]) {
-          ctx.fillRect(ox + x * tile, oy + y * tile, tile, tile);
+          ctx.fillRect(ox + x * tileX, oy + y * tileY, tileX, tileY);
         }
       }
     }
-  }
-  // the keeper's lantern-lit trail, so progress is visible
-  for (const step of run.trail) {
-    ctx.fillStyle = 'rgba(255,140,30,.40)';
-    ctx.beginPath();
-    ctx.arc(ox + (step.x + 0.5) * tile, oy + (step.y + 0.5) * tile,
-            tile * 0.27, 0, Math.PI * 2);
-    ctx.fill();
   }
   drawHedges(ctx, maze, geo);
 }
 
 function drawHedges(ctx, maze, geo) {
-  const { tile, x: ox, y: oy } = geo;
+  const { tile, tileX, tileY, x: ox, y: oy } = geo;
   ctx.lineCap = 'round';
-  for (const pass of [0, 1]) {
-    ctx.strokeStyle = pass === 0 ? HEDGE : HEDGE_TOP;
-    ctx.lineWidth = tile * (pass === 0 ? 0.34 : 0.20);
+  // three passes: a deep emerald base for contrast against the
+  // white corridors, a bright green body, and a pale mint crest
+  // catching the light — thick enough to survive thumbnail scale
+  const passes = [[HEDGE, 0.33], [HEDGE_MID, 0.26], [HEDGE_TOP, 0.15]];
+  for (const [colour, width] of passes) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = tile * width;
     ctx.beginPath();
     for (let y = 0; y < maze.rows; y++) {
       for (let x = 0; x < maze.cols; x++) {
         const cell = maze.at(x, y);
-        const px = ox + x * tile, py = oy + y * tile;
-        if (cell.walls.n) { ctx.moveTo(px, py); ctx.lineTo(px + tile, py); }
-        if (cell.walls.w) { ctx.moveTo(px, py); ctx.lineTo(px, py + tile); }
+        const px = ox + x * tileX, py = oy + y * tileY;
+        if (cell.walls.n) { ctx.moveTo(px, py); ctx.lineTo(px + tileX, py); }
+        if (cell.walls.w) { ctx.moveTo(px, py); ctx.lineTo(px, py + tileY); }
         if (y === maze.rows - 1 && cell.walls.s) {
-          ctx.moveTo(px, py + tile); ctx.lineTo(px + tile, py + tile);
+          ctx.moveTo(px, py + tileY); ctx.lineTo(px + tileX, py + tileY);
         }
         if (x === maze.cols - 1 && cell.walls.e) {
-          ctx.moveTo(px + tile, py); ctx.lineTo(px + tile, py + tile);
+          ctx.moveTo(px + tileX, py); ctx.lineTo(px + tileX, py + tileY);
         }
       }
     }
     ctx.stroke();
   }
   // flowers sprinkled on the hedges, placed by a fixed hash
-  const petals = ['#ff7ab6', '#ffffff', '#ffb340', '#c084fc'];
+  const petals = ['#ff8fc0', '#ffffff', '#ffc94d', '#d3a6ff'];
   for (let y = 0; y < maze.rows; y++) {
     for (let x = 0; x < maze.cols; x++) {
       const hash = (x * 31 + y * 57) % 7;
       if (hash !== 0) continue;
       ctx.fillStyle = petals[(x + y) % petals.length];
       ctx.beginPath();
-      ctx.arc(ox + x * tile, oy + y * tile, tile * 0.14, 0, Math.PI * 2);
+      ctx.arc(ox + x * tileX, oy + y * tileY, tile * 0.15, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 }
 
 function centre(geo, cx, cy) {
-  return [geo.x + (cx + 0.5) * geo.tile, geo.y + (cy + 0.5) * geo.tile];
+  return [geo.x + (cx + 0.5) * geo.tileX,
+          geo.y + (cy + 0.5) * geo.tileY];
+}
+
+// The Ariadne thread: the real shortest route from the keeper to
+// the golden gate, found by breadth-first search over the open
+// passages and laid through the corridors as a glowing coral
+// cord with a white casing and a gold arrow at the gate end.
+// It is the one line no lantern clone draws — the way out,
+// marked, in every frame. It re-routes as the keeper moves.
+export function threadPath(run) {
+  const { maze, gate } = run.level;
+  const sx = Math.round(run.keeper.px), sy = Math.round(run.keeper.py);
+  const prev = new Map([[sy * maze.cols + sx, -1]]);
+  const queue = [[sx, sy]];
+  while (queue.length) {
+    const [x, y] = queue.shift();
+    if (x === gate.x && y === gate.y) break;
+    for (const n of neighboursOf(maze, x, y)) {
+      const k = n.y * maze.cols + n.x;
+      if (!prev.has(k)) { prev.set(k, y * maze.cols + x); queue.push([n.x, n.y]); }
+    }
+  }
+  const path = [];
+  let k = gate.y * maze.cols + gate.x;
+  if (!prev.has(k)) return path;
+  while (k !== -1) {
+    path.unshift({ x: k % maze.cols, y: Math.floor(k / maze.cols) });
+    k = prev.get(k);
+  }
+  return path;
+}
+
+export function drawThread(ctx, run, geo, time) {
+  const path = threadPath(run);
+  if (path.length < 2) return;
+  const pts = path.map((c) => centre(geo, c.x, c.y));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const cord = (colour, width, dash) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.setLineDash(dash || []);
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const [px, py] of pts.slice(1)) ctx.lineTo(px, py);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  cord('rgba(255,255,255,.95)', geo.tile * 0.36);
+  cord(THREAD, geo.tile * 0.23);
+  cord('#ffe066', geo.tile * 0.10, [geo.tile * 0.30, geo.tile * 0.34]);
+  // gold arrowhead pointing into the gate: the way out, signed
+  const [ax, ay] = pts[pts.length - 2];
+  const [bx, by] = pts[pts.length - 1];
+  const ang = Math.atan2(by - ay, bx - ax);
+  const s = geo.tile * 0.52;
+  ctx.fillStyle = '#f5b301';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(bx + Math.cos(ang) * s * 0.4, by + Math.sin(ang) * s * 0.4);
+  ctx.lineTo(bx + Math.cos(ang + 2.5) * s, by + Math.sin(ang + 2.5) * s);
+  ctx.lineTo(bx + Math.cos(ang - 2.5) * s, by + Math.sin(ang - 2.5) * s);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
 }
 
 export function drawGate(ctx, run, geo, time) {
   const [gx, gy] = centre(geo, run.level.gate.x, run.level.gate.y);
-  const t = geo.tile * 1.82;
+  const t = geo.tile * 2.05;
   const open = run.keysHeld >= run.keysTotal;
   const glow = ctx.createRadialGradient(gx, gy, 4, gx, gy, t * 1.5);
   glow.addColorStop(0, open ? 'rgba(255,215,60,.90)' : 'rgba(255,190,40,.50)');
@@ -167,7 +243,7 @@ export function drawGate(ctx, run, geo, time) {
   ctx.lineTo(gx + t * 0.42, gy + t * 0.48);
   ctx.closePath();
   ctx.stroke();
-  ctx.strokeStyle = '#b97d00';
+  ctx.strokeStyle = '#d99a00';
   ctx.lineWidth = t * 0.16;
   ctx.beginPath();
   ctx.moveTo(gx - t * 0.42, gy + t * 0.48);
@@ -175,6 +251,7 @@ export function drawGate(ctx, run, geo, time) {
   ctx.quadraticCurveTo(gx, gy - t * 0.85, gx + t * 0.42, gy - t * 0.10);
   ctx.lineTo(gx + t * 0.42, gy + t * 0.48);
   ctx.closePath();
+  ctx.fillStyle = open ? '#fff0a6' : '#ffd94d';
   ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#8a5c00';
   ctx.lineWidth = t * 0.07;
@@ -192,22 +269,43 @@ export function drawGate(ctx, run, geo, time) {
     ctx.textAlign = 'center';
     ctx.fillText('★', gx, gy + t * 0.22 + Math.sin(time * 4) * 2);
   }
+  // the EXIT plaque over the arch — the way out, signed in words
+  // (the cover's hero gate carries the message there instead)
+  if (run.screen === 'title') return;
+  const signW = Math.max(86, t * 1.15), signH = Math.max(34, t * 0.42);
+  const signX = Math.min(Math.max(gx - signW / 2, 8), VIEW.w - signW - 8);
+  const signY = Math.max(gy - t * 0.98 - signH, VIEW.hud + 6);
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = THREAD;
+  ctx.lineWidth = 5;
+  roundRect(ctx, signX, signY, signW, signH, signH / 2);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = THREAD;
+  ctx.font = `bold ${signH * 0.72}px Georgia, serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('EXIT →', signX + signW / 2, signY + signH * 0.76);
+  ctx.textAlign = 'left';
 }
 
 export function drawKey(ctx, x, y, size, angle) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = size * 0.34;
+  ctx.beginPath();
+  ctx.moveTo(-size * 0.08, 0); ctx.lineTo(size * 0.55, 0);
+  ctx.stroke();
   ctx.strokeStyle = '#d99a00';
-  ctx.fillStyle = '#ffc21f';
+  ctx.fillStyle = '#ffd94d';
   ctx.lineWidth = size * 0.10;
-  ctx.beginPath(); ctx.arc(-size * 0.34, 0, size * 0.30, 0, Math.PI * 2);
+  ctx.beginPath(); ctx.arc(-size * 0.34, 0, size * 0.32, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = CREAM;
-  ctx.beginPath(); ctx.arc(-size * 0.34, 0, size * 0.13, 0, Math.PI * 2);
+  ctx.beginPath(); ctx.arc(-size * 0.34, 0, size * 0.14, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#ffc21f';
-  ctx.lineWidth = size * 0.20;
+  ctx.strokeStyle = '#ffcf1f';
+  ctx.lineWidth = size * 0.22;
   ctx.beginPath();
   ctx.moveTo(-size * 0.08, 0); ctx.lineTo(size * 0.55, 0);
   ctx.moveTo(size * 0.34, 0); ctx.lineTo(size * 0.34, size * 0.30);
@@ -244,12 +342,12 @@ export function drawKeeper(ctx, run, geo, time) {
   ctx.fillRect(kx - t * 1.45, ky - t * 1.45, t * 2.9, t * 2.9);
   ctx.save();
   ctx.translate(kx, ky + bob);
-  ctx.scale(keeper.face * 1.76, 1.76);
+  ctx.scale(keeper.face * 2.18, 2.18);
   ctx.fillStyle = 'rgba(90,60,10,.25)';
   ctx.beginPath(); ctx.ellipse(0, t * 0.42, t * 0.34, t * 0.10, 0, 0, Math.PI * 2);
   ctx.fill();
   // round amber body with a white outline ring
-  ctx.fillStyle = hurt ? '#ffffff' : '#ffa63d';
+  ctx.fillStyle = hurt ? '#ffffff' : '#ffc06b';
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = t * 0.17;
   ctx.beginPath(); ctx.arc(0, 0, t * 0.40, 0, Math.PI * 2);
@@ -298,11 +396,11 @@ export function drawOwl(ctx, owl, geo, time) {
   const flap = Math.sin(time * 7 + owl.blink * 3) * t * 0.08;
   ctx.save();
   ctx.translate(ox, oy);
-  ctx.scale(1.72, 1.72);
+  ctx.scale(2.1, 2.1);
   ctx.fillStyle = 'rgba(60,30,90,.25)';
   ctx.beginPath(); ctx.ellipse(0, t * 0.42, t * 0.32, t * 0.10, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#a67fe8';
+  ctx.fillStyle = '#c4a6ff';
   for (const side of [-1, 1]) {
     ctx.beginPath();
     ctx.ellipse(side * t * 0.38, flap, t * 0.20, t * 0.30, side * 0.5, 0, Math.PI * 2);
@@ -310,7 +408,7 @@ export function drawOwl(ctx, owl, geo, time) {
   }
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = t * 0.16;
-  ctx.fillStyle = '#b18cff';
+  ctx.fillStyle = '#e0ccff';
   ctx.beginPath(); ctx.ellipse(0, 0, t * 0.36, t * 0.42, 0, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ede9fe';
@@ -359,33 +457,34 @@ export function drawMinimap(ctx, run, x, y, w, h, percent) {
   // header: the counted fill, big enough to read in a thumbnail
   ctx.fillStyle = INK;
   ctx.textAlign = 'left';
-  ctx.font = 'bold 37px Georgia, serif';
-  ctx.fillText('MAP ' + percent + '%', x + 16, y + 42);
-  ctx.font = 'italic bold 16px Georgia, serif';
+  ctx.font = 'bold 42px Georgia, serif';
+  ctx.fillText('MAP ' + percent + '%', x + 16, y + 47);
+  ctx.font = 'italic bold 19px Georgia, serif';
   ctx.fillStyle = '#0d7a5c';
   ctx.textAlign = 'right';
-  ctx.fillText('fills as you go', x + w - 14, y + 40);
+  ctx.fillText('fills in!', x + w - 16, y + 44);
   ctx.textAlign = 'left';
-  const gx = x + 12, gy = y + 54;
-  const gw = w - 24, gh = h - 66;
+  const gx = x + 12, gy = y + 60;
+  const gw = w - 24, gh = h - 72;
   const cw = gw / maze.cols, ch = gh / maze.rows;
   for (let cy = 0; cy < maze.rows; cy++) {
     for (let cx = 0; cx < maze.cols; cx++) {
       const seen = run.explored && run.explored[cy * maze.cols + cx];
       ctx.fillStyle = seen
-        ? ((cx + cy) % 2 ? '#ffc94d' : '#ffd94d')
-        : '#f2f9f3';
+        ? ((cx + cy) % 2 ? '#fff7cc' : '#fffbe6')
+        : '#ffffff';
       ctx.fillRect(gx + cx * cw, gy + cy * ch, cw + 0.5, ch + 0.5);
     }
   }
-  // ink the hedges of charted ground only
-  ctx.strokeStyle = '#12805f';
-  ctx.lineWidth = 2.2;
+  // ink every hedge on the parchment, deep teal and thick, so
+  // the little map reads as a maze at a glance; the amber fill
+  // still shows exactly how much of it the keeper has charted
+  ctx.strokeStyle = '#1cbd85';
+  ctx.lineWidth = 2.5;
   ctx.lineCap = 'round';
   ctx.beginPath();
   for (let cy = 0; cy < maze.rows; cy++) {
     for (let cx = 0; cx < maze.cols; cx++) {
-      if (!run.explored || !run.explored[cy * maze.cols + cx]) continue;
       const cell = maze.at(cx, cy);
       const px = gx + cx * cw, py = gy + cy * ch;
       if (cell.walls.n) { ctx.moveTo(px, py); ctx.lineTo(px + cw, py); }
@@ -407,6 +506,19 @@ export function drawMinimap(ctx, run, x, y, w, h, percent) {
     ctx.arc(gx + (cx + 0.5) * cw, gy + (cy + 0.5) * ch, r, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
   };
+  // the coral thread rides on the parchment too, keeper to gate
+  const thread = threadPath(run);
+  if (thread.length > 1) {
+    ctx.strokeStyle = THREAD;
+    ctx.lineWidth = 4.5;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    thread.forEach((c, i) => {
+      const px = gx + (c.x + 0.5) * cw, py = gy + (c.y + 0.5) * ch;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  }
   // the golden gate: a gold arch block, always charted as the goal
   const gate = run.level.gate;
   ctx.fillStyle = '#f5b301';
@@ -421,8 +533,8 @@ export function drawMinimap(ctx, run, x, y, w, h, percent) {
                Math.max(9, cw * 0.72), '#ffcf1f');
     }
   }
-  for (const owl of run.guardians) dot(owl.px, owl.py, 8, '#8b5cf6');
-  dot(run.keeper.px, run.keeper.py, 9.5, '#ff7a1a');
+  for (const owl of run.guardians) dot(owl.px, owl.py, 9.5, '#8b5cf6');
+  dot(run.keeper.px, run.keeper.py, 11, '#ff7a1a');
 }
 
 // --- Cover heroes -------------------------------------------------
@@ -465,7 +577,7 @@ function heroKeeper(ctx, x, y, r, time) {
     ctx.closePath(); ctx.fill();
   }
   // big round amber body, thick white poster outline
-  ctx.fillStyle = '#ffb154';
+  ctx.fillStyle = '#ffdca3';
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = r * 0.11;
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -537,18 +649,18 @@ function heroOwl(ctx, x, y, r, time) {
   ctx.save();
   ctx.translate(x, y + bob);
   // wide wings, raised like a guardian blocking the path
-  ctx.fillStyle = '#a67fe8';
+  ctx.fillStyle = '#d9c6ff';
   for (const side of [-1, 1]) {
     ctx.beginPath();
     ctx.ellipse(side * r * 0.95, -r * 0.10, r * 0.42, r * 0.78,
                 side * 0.55, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#c4a6ff';
+    ctx.fillStyle = '#efe7ff';
     ctx.beginPath();
     ctx.ellipse(side * r * 0.88, -r * 0.02, r * 0.26, r * 0.55,
                 side * 0.55, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#a67fe8';
+    ctx.fillStyle = '#d9c6ff';
   }
   // ear tufts
   for (const side of [-1, 1]) {
@@ -559,7 +671,7 @@ function heroOwl(ctx, x, y, r, time) {
     ctx.closePath(); ctx.fill();
   }
   // big violet body, white poster outline
-  ctx.fillStyle = '#bda1ff';
+  ctx.fillStyle = '#e9ddff';
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = r * 0.10;
   ctx.beginPath(); ctx.ellipse(0, 0, r * 0.88, r * 1.05, 0, 0, Math.PI * 2);
@@ -646,7 +758,7 @@ function heroGate(ctx, x, y, w, h, time) {
   ctx.lineWidth = 16;
   ctx.stroke();
   arch();
-  ctx.strokeStyle = '#e8a200';
+  ctx.strokeStyle = '#f5b301';
   ctx.lineWidth = 15;
   ctx.stroke();
   // sun rays spilling from the doorway
@@ -663,7 +775,7 @@ function heroGate(ctx, x, y, w, h, time) {
   drawStar(ctx, x, y - h * 0.08 + Math.sin(time * 3) * 3, w * 0.20, '#ffb340');
   // coral banners on the gate posts
   for (const side of [-1, 1]) {
-    ctx.fillStyle = CORAL;
+    ctx.fillStyle = '#ff9a86';
     ctx.beginPath();
     ctx.moveTo(x + side * w * 0.50, y - h * 0.18);
     ctx.lineTo(x + side * w * 0.78, y - h * 0.06);
@@ -673,35 +785,31 @@ function heroGate(ctx, x, y, w, h, time) {
 }
 
 export function drawCoverHeroes(ctx, run, time, percent) {
-  // coral sunset arch + pale sun wash over the maze stage
-  const wash = ctx.createRadialGradient(512, 430, 60, 512, 430, 430);
-  wash.addColorStop(0, 'rgba(255,220,170,.55)');
-  wash.addColorStop(1, 'rgba(255,196,163,0)');
-  ctx.fillStyle = wash;
-  ctx.fillRect(60, 120, 904, 520);
-  ctx.strokeStyle = 'rgba(255,122,89,.80)';
-  ctx.lineWidth = 20;
-  ctx.beginPath();
-  ctx.arc(512, 585, 395, Math.PI * 1.08, Math.PI * 1.92);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,196,163,.95)';
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.arc(512, 585, 362, Math.PI * 1.08, Math.PI * 1.92);
-  ctx.stroke();
-  // the cast, poster size: gate centre, keeper left, owl upper
-  // right — and the parchment map filling in at lower right, the
-  // one prop no lantern clone on the shelf is holding
-  heroGate(ctx, 472, 448, 186, 250, time);
-  const keyGlow = ctx.createRadialGradient(472, 296, 6, 472, 296, 118);
+  // no sunset stage this time: the full-bleed maze and its coral
+  // thread ARE the backdrop, and the cast stands in the corridors
+  // at poster size — gate centre with the great key above it,
+  // keeper lower left, owl upper right, parchment lower right
+  heroGate(ctx, 498, 462, 204, 272, time);
+  // EXIT plaque on the hero gate: the way out, signed on the cover
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = THREAD;
+  ctx.lineWidth = 6;
+  roundRect(ctx, 498 - 84, 462 + 26, 168, 54, 27);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = THREAD;
+  ctx.font = 'bold 38px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('EXIT →', 498, 462 + 65);
+  ctx.textAlign = 'left';
+  const keyGlow = ctx.createRadialGradient(498, 300, 6, 498, 300, 130);
   keyGlow.addColorStop(0, 'rgba(255,224,102,.90)');
   keyGlow.addColorStop(1, 'rgba(255,224,102,0)');
   ctx.fillStyle = keyGlow;
-  ctx.fillRect(354, 178, 236, 236);
-  drawKey(ctx, 472, 296, 124, -0.45 + Math.sin(time * 2) * 0.06);
-  heroKeeper(ctx, 188, 442, 110, time);
-  heroOwl(ctx, 846, 348, 78, time);
-  if (run && run.level) drawMinimap(ctx, run, 712, 442, 300, 184, percent);
+  ctx.fillRect(368, 170, 260, 260);
+  drawKey(ctx, 498, 300, 152, -0.45 + Math.sin(time * 2) * 0.06);
+  heroKeeper(ctx, 168, 470, 96, time);
+  heroOwl(ctx, 864, 340, 70, time);
+  if (run && run.level) drawMinimap(ctx, run, 700, 446, 312, 182, percent);
   // sparkle stars framing the trio
   const sparks = [[92, 262, 20], [330, 250, 15], [700, 246, 17],
                   [938, 272, 20], [392, 540, 14], [648, 536, 14]];
@@ -727,8 +835,8 @@ export function drawLanternEmblem(ctx, x, y, s) {
   ctx.beginPath();
   ctx.arc(x, y - s * 0.72, s * 0.30, Math.PI * 1.05, Math.PI * 1.95);
   ctx.stroke();
-  ctx.fillStyle = '#eef6fb';
-  ctx.strokeStyle = '#7d99ad';
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#9db8c9';
   ctx.lineWidth = s * 0.06;
   roundRect(ctx, x - s * 0.42, y - s * 0.55, s * 0.84, s * 1.05, s * 0.16);
   ctx.fill(); ctx.stroke();

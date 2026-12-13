@@ -5,9 +5,9 @@
 
 import { newRun, startRun, loadLevel, tickWorld,
          exploredPercent } from './world.js';
-import { drawBackdrop, drawMaze, drawGate, drawKey, drawStar,
-         drawKeeper, drawOwl, drawCoverHeroes, drawMinimap,
-         mazeGeometry } from './render.js';
+import { drawBackdrop, drawMaze, drawThread, drawGate, drawKey,
+         drawStar, drawKeeper, drawOwl, drawCoverHeroes,
+         drawMinimap, mazeGeometry, coverGeometry } from './render.js';
 import { drawHud, drawMessage, drawTitle, drawVictory,
          drawDefeat } from './hud.js';
 import { createInput, drawControlsHint } from './input.js';
@@ -29,21 +29,21 @@ const { input, attachTouch } = createInput(canvas, () => {
 });
 attachTouch();
 
-function drawActors(time) {
-  const geo = mazeGeometry(run.level);
+function drawActors(time, geo) {
   drawMaze(ctx, run, geo);
+  drawThread(ctx, run, geo, time);
   drawGate(ctx, run, geo, time);
   for (const star of run.starsLeft) {
     if (star.taken) continue;
-    const sx = geo.x + (star.x + 0.5) * geo.tile;
-    const sy = geo.y + (star.y + 0.5) * geo.tile +
+    const sx = geo.x + (star.x + 0.5) * geo.tileX;
+    const sy = geo.y + (star.y + 0.5) * geo.tileY +
                Math.sin(time * 3 + star.x) * 2;
-    drawStar(ctx, sx, sy, geo.tile * 0.50, '#ff5fa2');
+    drawStar(ctx, sx, sy, geo.tile * 0.58, '#ff8fc0');
   }
   for (const key of run.keysLeft) {
     if (key.taken) continue;
-    const kx = geo.x + (key.x + 0.5) * geo.tile;
-    const ky = geo.y + (key.y + 0.5) * geo.tile +
+    const kx = geo.x + (key.x + 0.5) * geo.tileX;
+    const ky = geo.y + (key.y + 0.5) * geo.tileY +
                Math.sin(time * 2.6 + key.y) * 3;
     const halo = ctx.createRadialGradient(kx, ky, 2, kx, ky, geo.tile * 1.45);
     halo.addColorStop(0, 'rgba(255,214,90,.90)');
@@ -51,15 +51,15 @@ function drawActors(time) {
     ctx.fillStyle = halo;
     ctx.fillRect(kx - geo.tile * 1.45, ky - geo.tile * 1.45,
                  geo.tile * 2.9, geo.tile * 2.9);
-    drawKey(ctx, kx, ky, geo.tile * 1.32, -0.5 + Math.sin(time * 2) * 0.12);
+    drawKey(ctx, kx, ky, geo.tile * 1.5, -0.5 + Math.sin(time * 2) * 0.12);
   }
   for (const owl of run.guardians) drawOwl(ctx, owl, geo, time);
   drawKeeper(ctx, run, geo, time);
   for (const s of run.sparkles) {
     const age = run.elapsed - s.born;
     ctx.globalAlpha = Math.max(0, 1 - age / 0.8);
-    drawStar(ctx, geo.x + (s.x + 0.5) * geo.tile,
-             geo.y + (s.y + 0.5) * geo.tile, 7, s.colour);
+    drawStar(ctx, geo.x + (s.x + 0.5) * geo.tileX,
+             geo.y + (s.y + 0.5) * geo.tileY, 9, s.colour);
     ctx.globalAlpha = 1;
   }
 }
@@ -72,15 +72,16 @@ function frame(now) {
   if (!frozen) tickWorld(run, input.dir, dt);
   drawBackdrop(ctx, time);
   if (run.screen === 'title') {
-    drawActors(time);
+    // full-bleed maze behind the title: the genre fills the frame
+    drawActors(time, coverGeometry(run.level));
     drawCoverHeroes(ctx, run, time, exploredPercent(run));
     drawTitle(ctx, run, time);
   } else {
-    drawActors(time);
+    drawActors(time, mazeGeometry(run.level));
     // the parchment rides lower-right, over the corner furthest
     // from the gate, filling amber as the keeper charts the maze
     if (run.screen === 'play') {
-      drawMinimap(ctx, run, 702, 430, 310, 196, exploredPercent(run));
+      drawMinimap(ctx, run, 692, 422, 320, 206, exploredPercent(run));
     }
     drawHud(ctx, run);
     drawMessage(ctx, run);

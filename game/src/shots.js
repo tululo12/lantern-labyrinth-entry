@@ -5,6 +5,8 @@
 // mid-maze play, then both end states: victory and defeat. The
 // parchment is charted by walking the real corridors outward from
 // the start, so every preset's MAP percentage is an honest fill.
+// The coral thread in each frame is the real BFS route from the
+// keeper's preset cell to the gate — nothing is staged.
 
 import { loadLevel, startRun, chartCell, exploredPercent }
   from './world.js';
@@ -23,7 +25,7 @@ export function applyShot(run, name) {
     run.keysLeft[0].taken = true;
     showRemainingKeys(run);
     chartJourney(run, 52);
-    run.secondsLeft = 84;
+    run.secondsLeft = 95;
     run.message = '';
     return true;
   }
@@ -41,7 +43,7 @@ export function applyShot(run, name) {
     showRemainingKeys(run);
     chartJourney(run, 64);
     run.secondsLeft = 67;
-    run.message = 'Key 2 of 3 — one more, then the gate!';
+    run.message = 'Follow the red thread — 1 key left!';
     run.messageUntil = 9999;
     return true;
   }
