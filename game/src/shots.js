@@ -2,9 +2,13 @@
 // victory|defeat). Each preset puts the real game into a real state
 // — same maze generator, same actors — so the pictures show exactly
 // what a player sees, never a mock-up. Cover first by name, then
-// mid-maze play, then both end states: victory and defeat.
+// mid-maze play, then both end states: victory and defeat. The
+// parchment is charted by walking the real corridors outward from
+// the start, so every preset's MAP percentage is an honest fill.
 
-import { loadLevel, startRun } from './world.js';
+import { loadLevel, startRun, chartCell, exploredPercent }
+  from './world.js';
+import { distancesFrom } from './maze.js';
 
 export function applyShot(run, name) {
   if (name === 'cover') {
@@ -18,6 +22,7 @@ export function applyShot(run, name) {
     run.keysHeld = 1;
     run.keysLeft[0].taken = true;
     showRemainingKeys(run);
+    chartJourney(run, 52);
     run.secondsLeft = 84;
     run.message = '';
     return true;
@@ -34,8 +39,9 @@ export function applyShot(run, name) {
     run.keysLeft[0].taken = true;
     run.keysLeft[1].taken = true;
     showRemainingKeys(run);
+    chartJourney(run, 64);
     run.secondsLeft = 67;
-    run.message = 'Key 2 of 3 — one more, then the golden gate!';
+    run.message = 'Key 2 of 3 — one more, then the gate!';
     run.messageUntil = 9999;
     return true;
   }
@@ -80,6 +86,7 @@ function applyEndShot(run, name) {
     run.keeper.y = run.level.gate.y;
     run.keeper.px = run.level.gate.x;
     run.keeper.py = run.level.gate.y;
+    chartJourney(run, 88);
     run.message = '';
     return true;
   }
@@ -95,10 +102,33 @@ function applyEndShot(run, name) {
     run.keysLeft[1].taken = true;
     run.secondsLeft = 0;
     placeKeeperMidMaze(run);
+    chartJourney(run, 47);
     run.message = '';
     return true;
   }
   return false;
+}
+
+// Chart the parchment the way a real run would: walk outward from
+// the start cell in breadth-first order, charting each corridor
+// (chartCell also lights its open neighbours), until the map is
+// filled to the preset's percentage. The keeper's own cell is
+// charted too — the keeper is standing on it, after all.
+function chartJourney(run, targetPercent) {
+  const { maze, start } = run.level;
+  const dist = distancesFrom(maze, start.x, start.y);
+  const order = [];
+  for (let y = 0; y < maze.rows; y++) {
+    for (let x = 0; x < maze.cols; x++) {
+      order.push({ x, y, d: dist[y * maze.cols + x] });
+    }
+  }
+  order.sort((a, b) => a.d - b.d);
+  for (const cell of order) {
+    if (exploredPercent(run) >= targetPercent) break;
+    chartCell(run, cell.x, cell.y);
+  }
+  chartCell(run, run.keeper.x, run.keeper.y);
 }
 
 // Keep the still-hidden keys where a viewer can actually see them:

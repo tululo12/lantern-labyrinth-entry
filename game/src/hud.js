@@ -1,9 +1,12 @@
 // hud.js — the big readable bar on top, the title cover, and the
 // victory / defeat banners. Text is sized to survive being shrunk:
 // level, keys, hearts and the clock all read at thumbnail scale.
+// The end banners also count the parchment: how much of the map
+// the keeper filled before the gate, or before the light faded.
 
 import { VIEW, drawKey, drawStar, drawGateEmblem,
          drawLanternEmblem } from './render.js';
+import { exploredPercent } from './world.js';
 
 const INK = '#173f35';
 const CREAM = '#fff8e6';
@@ -65,17 +68,19 @@ export function drawHud(ctx, run) {
 
 export function drawMessage(ctx, run) {
   if (run.elapsed > run.messageUntil || !run.message) return;
-  ctx.font = 'bold 35px Georgia, serif';
-  const w = ctx.measureText(run.message).width + 64;
-  pill(ctx, (VIEW.w - w) / 2, VIEW.h - 72, w, 60, 'rgba(255,250,240,.98)');
+  ctx.font = 'bold 34px Georgia, serif';
+  const w = Math.min(680, ctx.measureText(run.message).width + 60);
+  // centred on the maze, clear of the parchment at lower right
+  const cx = 372;
+  pill(ctx, cx - w / 2, VIEW.h - 72, w, 60, 'rgba(255,252,244,.98)');
   ctx.strokeStyle = '#ff7a59';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.roundRect((VIEW.w - w) / 2, VIEW.h - 72, w, 60, 30);
+  ctx.roundRect(cx - w / 2, VIEW.h - 72, w, 60, 30);
   ctx.stroke();
   ctx.fillStyle = '#0d5c4a';
   ctx.textAlign = 'center';
-  ctx.fillText(run.message, VIEW.w / 2, VIEW.h - 32);
+  ctx.fillText(run.message, cx, VIEW.h - 32);
   ctx.textAlign = 'left';
 }
 
@@ -93,23 +98,23 @@ export function drawTitle(ctx, run, time) {
   ctx.fillText('LANTERN LABYRINTH', VIEW.w / 2, 98);
   ctx.font = 'italic bold 29px Georgia, serif';
   ctx.fillStyle = '#0d5c4a';
-  ctx.fillText('Find the golden keys. Dodge the owl guardians. Escape the hedge!',
+  ctx.fillText('Chart the map. Find the golden keys. Outrun the owls!',
                VIEW.w / 2, 146);
-  const chips = ['3 levels of maze', 'owl guardians hunt you',
-                 'stars & a ticking clock'];
-  ctx.font = 'bold 29px Georgia, serif';
-  let cx = 92;
+  const chips = ['3 maze levels', 'map fills as you go',
+                 'timed & counted'];
+  ctx.font = 'bold 23px Georgia, serif';
+  let cx = 48;
   for (const chip of chips) {
-    const w = ctx.measureText(chip).width + 46;
-    pill(ctx, cx, VIEW.h - 70, w, 56, '#ffc94d');
+    const w = ctx.measureText(chip).width + 34;
+    pill(ctx, cx, VIEW.h - 66, w, 52, '#ffd94d');
     ctx.strokeStyle = '#b97d00';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(cx, VIEW.h - 70, w, 56, 28);
+    ctx.roundRect(cx, VIEW.h - 66, w, 52, 26);
     ctx.stroke();
     ctx.fillStyle = '#5c3a00';
-    ctx.fillText(chip, cx + w / 2, VIEW.h - 33);
-    cx += w + 16;
+    ctx.fillText(chip, cx + w / 2, VIEW.h - 32);
+    cx += w + 12;
   }
   const pulse = 1 + Math.sin(time * 3) * 0.03;
   ctx.save();
@@ -129,7 +134,7 @@ export function drawTitle(ctx, run, time) {
 }
 
 function banner(ctx, title, colour, titleSize) {
-  ctx.fillStyle = 'rgba(255,253,244,.98)';
+  ctx.fillStyle = 'rgba(255,254,248,.98)';
   ctx.beginPath();
   ctx.roundRect(92, 108, 840, 428, 34);
   ctx.fill();
@@ -147,7 +152,8 @@ export function drawVictory(ctx, run) {
   drawGateEmblem(ctx, VIEW.w / 2, 208, 128, 150);
   ctx.fillStyle = INK;
   ctx.font = 'bold 38px Georgia, serif';
-  ctx.fillText('All 3 golden gates opened', VIEW.w / 2, 398);
+  ctx.fillText('All 3 golden gates opened · Map ' +
+               exploredPercent(run) + '% charted', VIEW.w / 2, 398);
   for (let i = 0; i < 5; i++) {
     drawStar(ctx, VIEW.w / 2 - 144 + i * 72, 438, 30,
              i < 4 ? '#f5b301' : '#e5d9b8');
@@ -172,9 +178,10 @@ export function drawDefeat(ctx, run) {
   ctx.fillText(timedOut ? 'Time ran out in ' + run.level.spec.name
                         : 'The owl guardians caught you',
                VIEW.w / 2, 402);
-  ctx.font = 'bold 36px Georgia, serif';
-  ctx.fillText('Reached level ' + (run.levelIndex + 1) + ' of 3   ·   Keys ' +
-               run.keysHeld + ' / ' + run.keysTotal + '   ·   Score ' + run.score,
+  ctx.font = 'bold 33px Georgia, serif';
+  ctx.fillText('Level ' + (run.levelIndex + 1) + ' of 3   ·   Keys ' +
+               run.keysHeld + ' / ' + run.keysTotal + '   ·   Map ' +
+               exploredPercent(run) + '%   ·   Score ' + run.score,
                VIEW.w / 2, 458);
   ctx.font = 'italic bold 27px Georgia, serif';
   ctx.fillStyle = '#0d5c4a';

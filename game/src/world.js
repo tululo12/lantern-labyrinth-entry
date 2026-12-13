@@ -1,7 +1,11 @@
 // world.js — the living state of one run: the lantern keeper, the
 // owl guardians, keys, stars, hearts and the clock. Movement is
 // smooth between cells; walls are consulted cell by cell so the
-// keeper slides along hedges instead of sticking to them.
+// keeper slides along hedges instead of sticking to them. Every
+// cell the keeper enters is charted on the map (the lantern also
+// reveals the open passages beside it), so the parchment minimap
+// genuinely fills in as the run is explored — and the explored
+// percentage is counted into the score at the gate.
 
 import { buildLevel, distancesFrom, neighboursOf, LEVELS } from './maze.js';
 
@@ -14,6 +18,7 @@ export function newRun() {
     stars: 0, starsTotal: 0, hearts: 3, score: 0,
     secondsLeft: 0, elapsed: 0, message: '', messageUntil: 0,
     trail: [], sparkles: [], finishedAt: 0, wonAll: false,
+    explored: [], exploredCount: 0, mapBonus: 0,
   };
 }
 
@@ -33,6 +38,12 @@ export function loadLevel(run, index) {
   run.starsLeft = level.stars.map((s) => ({ ...s, taken: false }));
   run.secondsLeft = level.spec.seconds;
   run.trail = [];
+  // a fresh parchment for every level: nothing charted yet except
+  // the corner the keeper wakes up in
+  run.explored = new Array(level.maze.cols * level.maze.rows).fill(false);
+  run.exploredCount = 0;
+  run.mapBonus = 0;
+  chartCell(run, level.start.x, level.start.y);
   run.message = level.spec.name + ' — find ' + run.keysTotal + ' golden keys';
   run.messageUntil = run.elapsed + 3.2;
   return run;
@@ -47,6 +58,26 @@ export function startRun(run) {
   loadLevel(run, 0);
   run.screen = 'play';
   return run;
+}
+
+// Chart one cell on the parchment: the cell itself plus every
+// neighbour the lantern light reaches through an open passage.
+// Walls block the light, so the map only fills along real routes.
+export function chartCell(run, x, y) {
+  if (!run.level || !run.explored.length) return;
+  const { maze } = run.level;
+  const mark = (cx, cy) => {
+    const i = cy * maze.cols + cx;
+    if (!run.explored[i]) { run.explored[i] = true; run.exploredCount++; }
+  };
+  mark(x, y);
+  for (const n of neighboursOf(maze, x, y)) mark(n.x, n.y);
+}
+
+// How much of this level's parchment is filled, 0–100.
+export function exploredPercent(run) {
+  if (!run.level || !run.explored.length) return 0;
+  return Math.round((run.exploredCount / run.explored.length) * 100);
 }
 
 function cellOf(actor) {
@@ -107,6 +138,7 @@ function burst(run, x, y, colour) {
 }
 
 function onEnterCell(run, x, y) {
+  chartCell(run, x, y); // the map fills as you go
   run.trail.push({ x, y });
   if (run.trail.length > 90) run.trail.shift();
   for (const key of run.keysLeft) {
@@ -141,16 +173,20 @@ function onEnterCell(run, x, y) {
 }
 
 function finishLevel(run) {
-  run.score += 300 + Math.round(run.secondsLeft) * 5;
+  // timed and counted: seconds left pay, and so does every
+  // percent of parchment the keeper managed to fill
+  run.mapBonus = exploredPercent(run) * 2;
+  run.score += 300 + Math.round(run.secondsLeft) * 5 + run.mapBonus;
   burst(run, run.level.gate.x, run.level.gate.y, '#ffd94d');
   if (run.levelIndex + 1 >= LEVELS.length) {
     run.wonAll = true;
     run.screen = 'victory';
     run.finishedAt = run.elapsed;
   } else {
+    const bonus = run.mapBonus;
     loadLevel(run, run.levelIndex + 1);
     run.message = 'Level ' + (run.levelIndex + 1) + ' — ' +
-                  run.level.spec.name;
+                  run.level.spec.name + '  (map bonus +' + bonus + ')';
     run.messageUntil = run.elapsed + 3;
   }
 }

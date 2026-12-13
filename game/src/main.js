@@ -1,10 +1,12 @@
 // main.js — wires the garden together: backdrop, maze, actors,
-// HUD and screens, on one requestAnimationFrame loop. A frozen
-// screenshot preset skips the simulation and pins the clock.
+// the parchment minimap, HUD and screens, on one
+// requestAnimationFrame loop. A frozen screenshot preset skips
+// the simulation and pins the clock.
 
-import { newRun, startRun, loadLevel, tickWorld } from './world.js';
+import { newRun, startRun, loadLevel, tickWorld,
+         exploredPercent } from './world.js';
 import { drawBackdrop, drawMaze, drawGate, drawKey, drawStar,
-         drawKeeper, drawOwl, drawCoverHeroes,
+         drawKeeper, drawOwl, drawCoverHeroes, drawMinimap,
          mazeGeometry } from './render.js';
 import { drawHud, drawMessage, drawTitle, drawVictory,
          drawDefeat } from './hud.js';
@@ -71,10 +73,15 @@ function frame(now) {
   drawBackdrop(ctx, time);
   if (run.screen === 'title') {
     drawActors(time);
-    drawCoverHeroes(ctx, time);
+    drawCoverHeroes(ctx, run, time, exploredPercent(run));
     drawTitle(ctx, run, time);
   } else {
     drawActors(time);
+    // the parchment rides lower-right, over the corner furthest
+    // from the gate, filling amber as the keeper charts the maze
+    if (run.screen === 'play') {
+      drawMinimap(ctx, run, 702, 430, 310, 196, exploredPercent(run));
+    }
     drawHud(ctx, run);
     drawMessage(ctx, run);
     if (run.screen === 'victory') drawVictory(ctx, run);
@@ -85,4 +92,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // a tiny handle for play-testing in the console
-window.lanternLabyrinth = { run, startRun, loadLevel };
+window.lanternLabyrinth = { run, startRun, loadLevel, exploredPercent };

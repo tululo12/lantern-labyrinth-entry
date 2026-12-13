@@ -6,10 +6,10 @@
 export const VIEW = { w: 1024, h: 640, hud: 88 };
 
 const INK = '#173f35';
-const HEDGE = '#1a9e7a';
-const HEDGE_TOP = '#3fd19e';
-const SAND = '#fff3cf';
-const SAND_ALT = '#ffe9b0';
+const HEDGE = '#22b386';
+const HEDGE_TOP = '#5fe3b3';
+const SAND = '#fff8dc';
+const SAND_ALT = '#ffefba';
 const GOLD = '#f5b301';
 const CREAM = '#fffaf0';
 const CORAL = '#ff7a59';
@@ -35,9 +35,9 @@ function roundRect(ctx, x, y, w, h, r) {
 
 export function drawBackdrop(ctx, time) {
   const sky = ctx.createLinearGradient(0, 0, 0, VIEW.h);
-  sky.addColorStop(0, '#ffe9d2');
-  sky.addColorStop(0.45, '#fff8e6');
-  sky.addColorStop(1, '#ffedbe');
+  sky.addColorStop(0, '#fff0da');
+  sky.addColorStop(0.45, '#fffdf2');
+  sky.addColorStop(1, '#fff3c8');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   // a pale coral sunset disc, the cover's signature colour
@@ -82,6 +82,18 @@ export function drawMaze(ctx, run, geo) {
       if ((x + y) % 2 === 0) continue;
       ctx.fillStyle = SAND_ALT;
       ctx.fillRect(ox + x * tile, oy + y * tile, tile, tile);
+    }
+  }
+  // charted ground glows warm amber in the maze itself, so the
+  // explored region reads even before the eye finds the minimap
+  if (run.explored && run.explored.length) {
+    ctx.fillStyle = 'rgba(255,183,71,.38)';
+    for (let y = 0; y < maze.rows; y++) {
+      for (let x = 0; x < maze.cols; x++) {
+        if (run.explored[y * maze.cols + x]) {
+          ctx.fillRect(ox + x * tile, oy + y * tile, tile, tile);
+        }
+      }
     }
   }
   // the keeper's lantern-lit trail, so progress is visible
@@ -324,6 +336,95 @@ export function drawOwl(ctx, owl, geo, time) {
   ctx.restore();
 }
 
+// --- The parchment minimap ---------------------------------------
+// A real map that fills as you go: charted cells burn amber,
+// uncharted ground stays pale, hedge walls are inked only where
+// the keeper has actually been. Keeper, keys, owls and the golden
+// gate ride on top as big dots, and the header counts the fill —
+// "MAP 62%" — so exploration itself is timed and counted.
+export function drawMinimap(ctx, run, x, y, w, h, percent) {
+  const { maze } = run.level;
+  ctx.save();
+  ctx.shadowColor = 'rgba(90,60,10,.40)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 5;
+  ctx.fillStyle = '#fffdf4';
+  roundRect(ctx, x, y, w, h, 18);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = CORAL;
+  ctx.lineWidth = 6;
+  roundRect(ctx, x, y, w, h, 18);
+  ctx.stroke();
+  // header: the counted fill, big enough to read in a thumbnail
+  ctx.fillStyle = INK;
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 37px Georgia, serif';
+  ctx.fillText('MAP ' + percent + '%', x + 16, y + 42);
+  ctx.font = 'italic bold 16px Georgia, serif';
+  ctx.fillStyle = '#0d7a5c';
+  ctx.textAlign = 'right';
+  ctx.fillText('fills as you go', x + w - 14, y + 40);
+  ctx.textAlign = 'left';
+  const gx = x + 12, gy = y + 54;
+  const gw = w - 24, gh = h - 66;
+  const cw = gw / maze.cols, ch = gh / maze.rows;
+  for (let cy = 0; cy < maze.rows; cy++) {
+    for (let cx = 0; cx < maze.cols; cx++) {
+      const seen = run.explored && run.explored[cy * maze.cols + cx];
+      ctx.fillStyle = seen
+        ? ((cx + cy) % 2 ? '#ffc94d' : '#ffd94d')
+        : '#f2f9f3';
+      ctx.fillRect(gx + cx * cw, gy + cy * ch, cw + 0.5, ch + 0.5);
+    }
+  }
+  // ink the hedges of charted ground only
+  ctx.strokeStyle = '#12805f';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let cy = 0; cy < maze.rows; cy++) {
+    for (let cx = 0; cx < maze.cols; cx++) {
+      if (!run.explored || !run.explored[cy * maze.cols + cx]) continue;
+      const cell = maze.at(cx, cy);
+      const px = gx + cx * cw, py = gy + cy * ch;
+      if (cell.walls.n) { ctx.moveTo(px, py); ctx.lineTo(px + cw, py); }
+      if (cell.walls.w) { ctx.moveTo(px, py); ctx.lineTo(px, py + ch); }
+      if (cy === maze.rows - 1 && cell.walls.s) {
+        ctx.moveTo(px, py + ch); ctx.lineTo(px + cw, py + ch);
+      }
+      if (cx === maze.cols - 1 && cell.walls.e) {
+        ctx.moveTo(px + cw, py); ctx.lineTo(px + cw, py + ch);
+      }
+    }
+  }
+  ctx.stroke();
+  const dot = (cx, cy, r, fill) => {
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(gx + (cx + 0.5) * cw, gy + (cy + 0.5) * ch, r, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  };
+  // the golden gate: a gold arch block, always charted as the goal
+  const gate = run.level.gate;
+  ctx.fillStyle = '#f5b301';
+  ctx.strokeStyle = '#8a5c00';
+  ctx.lineWidth = 2.5;
+  roundRect(ctx, gx + gate.x * cw - 3, gy + gate.y * ch - 3,
+            cw + 6, ch + 6, 4);
+  ctx.fill(); ctx.stroke();
+  for (const key of run.keysLeft) {
+    if (!key.taken) {
+      drawStar(ctx, gx + (key.x + 0.5) * cw, gy + (key.y + 0.5) * ch,
+               Math.max(9, cw * 0.72), '#ffcf1f');
+    }
+  }
+  for (const owl of run.guardians) dot(owl.px, owl.py, 8, '#8b5cf6');
+  dot(run.keeper.px, run.keeper.py, 9.5, '#ff7a1a');
+}
+
 // --- Cover heroes -------------------------------------------------
 // The title screen is a stage: the maze stays visible behind, but
 // the keeper, the owl and the golden gate step forward at poster
@@ -539,7 +640,7 @@ function heroGate(ctx, x, y, w, h, time) {
   };
   // open doorway: pale sunrise inside, gold frame outside
   arch();
-  ctx.fillStyle = '#fff3b0';
+  ctx.fillStyle = '#fff9d6';
   ctx.fill();
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 16;
@@ -571,7 +672,7 @@ function heroGate(ctx, x, y, w, h, time) {
   }
 }
 
-export function drawCoverHeroes(ctx, time) {
+export function drawCoverHeroes(ctx, run, time, percent) {
   // coral sunset arch + pale sun wash over the maze stage
   const wash = ctx.createRadialGradient(512, 430, 60, 512, 430, 430);
   wash.addColorStop(0, 'rgba(255,220,170,.55)');
@@ -588,16 +689,19 @@ export function drawCoverHeroes(ctx, time) {
   ctx.beginPath();
   ctx.arc(512, 585, 362, Math.PI * 1.08, Math.PI * 1.92);
   ctx.stroke();
-  // the cast, poster size: gate centre, keeper left, owl right
-  heroGate(ctx, 512, 445, 190, 255, time);
-  const keyGlow = ctx.createRadialGradient(512, 292, 6, 512, 292, 120);
+  // the cast, poster size: gate centre, keeper left, owl upper
+  // right — and the parchment map filling in at lower right, the
+  // one prop no lantern clone on the shelf is holding
+  heroGate(ctx, 472, 448, 186, 250, time);
+  const keyGlow = ctx.createRadialGradient(472, 296, 6, 472, 296, 118);
   keyGlow.addColorStop(0, 'rgba(255,224,102,.90)');
   keyGlow.addColorStop(1, 'rgba(255,224,102,0)');
   ctx.fillStyle = keyGlow;
-  ctx.fillRect(392, 172, 240, 240);
-  drawKey(ctx, 512, 292, 128, -0.45 + Math.sin(time * 2) * 0.06);
-  heroKeeper(ctx, 198, 438, 112, time);
-  heroOwl(ctx, 832, 432, 92, time);
+  ctx.fillRect(354, 178, 236, 236);
+  drawKey(ctx, 472, 296, 124, -0.45 + Math.sin(time * 2) * 0.06);
+  heroKeeper(ctx, 188, 442, 110, time);
+  heroOwl(ctx, 846, 348, 78, time);
+  if (run && run.level) drawMinimap(ctx, run, 712, 442, 300, 184, percent);
   // sparkle stars framing the trio
   const sparks = [[92, 262, 20], [330, 250, 15], [700, 246, 17],
                   [938, 272, 20], [392, 540, 14], [648, 536, 14]];
